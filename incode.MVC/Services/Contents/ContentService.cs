@@ -573,6 +573,13 @@ namespace incode.MVC.Services.Contents
         return false; // 不是作者，無權刪除
       }
 
+      // 主題還有徵求中的委託時不能刪除：刪除後委託仍是徵求中、預扣的點數會卡住（沒有截止日期的委託永遠不會過期退款）。
+      // 不在這裡自動退款：已有其他會員回覆的委託不能取消（取消規則見 EntrustMissionService），刪除文章不能成為繞過的方式
+      if (await _context.EntrustMission.AnyAsync(em => em.ContentId == id && em.IsActive && em.Status == "open"))
+      {
+        throw new BusinessException("此主題有徵求中的委託，請先到「我的任務」取消委託後再刪除");
+      }
+
       content.IsActive = 2;
       content.UpdatedAt = DateTime.Now;
       await _context.SaveChangesAsync();
@@ -580,7 +587,7 @@ namespace incode.MVC.Services.Contents
       return true;
     }
 
-    public async Task<object> GetUserContents(int userId, IEnumerable<int>? types, int page, int pageSize)
+    public async Task<object> GetUserContents(int userId, IEnumerable<int>? types, int page, int pageSize, int? viewerId = null)
     {
       (page, pageSize) = Paging.Normalize(page, pageSize, defaultPageSize: 10);
 
@@ -630,6 +637,16 @@ namespace incode.MVC.Services.Contents
           Ishidden = c.IsActive == 2 ? true : false
         })
         .ToListAsync();
+
+      if (viewerId > 0 && items.Count > 0)
+      {
+        var interactionLookup = await _contentInteractionService.GetUserInteractionLookupAsync(items.Select(item => item.ContentId), viewerId);
+        foreach (var item in items)
+        {
+          interactionLookup.TryGetValue(item.ContentId, out var categories);
+          item.MyInteractions = BuildMyInteractions(categories);
+        }
+      }
 
       return new
       {
