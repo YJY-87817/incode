@@ -852,3 +852,14 @@ incode/
 56. ~~其他：同時送出可在同一篇文章建立兩個委託（只影響發文者自己的點數）；綠界回呼沒有檢查金額與商店代號（多一層保護）；
     Gemini API Key 放在網址查詢字串（改用 `x-goog-api-key` 標頭）；聊天 API 接受任意 SignalR `ConnectionId`；
     後台登入不寫登入紀錄；會員可建立 100 字的分類名稱，後台表單只允許 50 字，無法編輯這些分類。~~（已修正，見修正紀錄 54）
+
+## PR 與 Commit 審查流程（新增規則）
+
+- 開始修改前先查看 `git status`，閱讀 `docs/CODE_REVIEW.md`、`docs/TESTING.md` 與相關模組文件；前端另遵循 `incode.Vue/CLAUDE.md`。
+- 先追蹤 API、Service、資料模型與前端呼叫流程，避免只修單一端而破壞契約；同一功能的前後端變更應在同一分支／PR。
+- 不可自行發明業務規則、DB 欄位、API 或權限；資料結構變更需同步 schema、migration script 與測試。
+- 每次 commit 前執行 `/code-review`；若目前環境沒有此指令，明確說明並逐項手動套用 `docs/CODE_REVIEW.md`，不可聲稱已執行。
+- Critical／High findings 必須先處理；Medium／Low findings 應在 PR 中記錄處理方式及風險。
+- 執行後端 build／test 與前端 lint／typecheck／test／build；涉及 SQL Server 併發行為時另跑專屬測試。
+- PR 使用 `.github/PULL_REQUEST_TEMPLATE.md`；CI 尚未完成或失敗時不得宣稱檢查通過。
+- 測試結果只描述實際執行內容；本機未執行、環境不支援或 CI 尚未完成者明確標示。
