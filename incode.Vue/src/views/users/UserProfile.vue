@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import { ref, computed, watch } from "vue";
+  import { ref, computed, watch, nextTick } from "vue";
   import { useRoute, useRouter } from "vue-router";
   import { useUserStore } from "@/stores/users/user";
   import { useAuthStore } from "@/stores/users/auth";
@@ -14,9 +14,11 @@
   import contentInteractionApi from "@/api/contentInteractionApi";
   import { useForumStore } from "@/stores/forumStore";
   import { useLoginGuardAlert } from "@/composables/useLoginGuardAlert";
-  import { fetchBodyHtml } from "@/utils/contentBody";
+  import apiClient from "@/api/request";
+  import { toAbsoluteUrl } from "@/utils/contentBody";
   import { apiErrorMessage } from "@/utils/apiError";
   import type { FollowTab } from "@/types/users";
+  import type { ContentDto, MemberInteractionCategoryId } from "@/types/contents";
 
   const authStore = useAuthStore();
   const userStore = useUserStore();
@@ -86,6 +88,13 @@
   // 換人時遞增，較慢的舊回應不會蓋掉新的
   let postsRequestSeq = 0;
 
+  const toProfileCard = async (post: ContentDto): Promise<ProfilePostCard> => ({
+    ...(await buildPostCard(post)),
+    body: post.body,
+    categoryId: post.categoryId,
+    bookmarked: post.myInteractions?.bookmark ?? false,
+  });
+
   // 第 1 頁重新載入；之後每次多載入一頁（每篇要下載內文取圖與摘要，所以不一次全抓）
   const fetchUserPosts = async (userId: number, page = 1) => {
     const seq = page === 1 ? ++postsRequestSeq : postsRequestSeq;
@@ -97,14 +106,7 @@
     }
     try {
       const data = await contentApi.getUserPosts(userId, { page, pageSize: POSTS_PAGE_SIZE });
-      const cards = await Promise.all(
-        data.items.map(async (post): Promise<ProfilePostCard> => ({
-          ...(await buildPostCard(post)),
-          body: post.body,
-          categoryId: post.categoryId,
-          bookmarked: post.myInteractions?.bookmark ?? false,
-        })),
-      );
+      const cards = await Promise.all(data.items.map(toProfileCard));
       if (seq !== postsRequestSeq) return;
       postsItems.value = page === 1 ? cards : [...postsItems.value, ...cards];
       postsPage.value = page;
@@ -125,30 +127,46 @@
   };
 
   // --- 卡片按鈕 ---
-  const BOOKMARK_CATEGORY_ID = 3; // 互動分類：收藏
+  const BOOKMARK_CATEGORY_ID: MemberInteractionCategoryId = 3; // 互動分類：收藏
   const { isLoggedIn, showLoginRequiredAlert } = useLoginGuardAlert();
   const busyPostId = ref<number | null>(null);
 
   const toast = (title: string, icon: "success" | "info" = "success") =>
     Swal.fire({ title, icon, timer: 1500, showConfirmButton: false });
 
+  // 內文：body 是內文檔路徑時下載（失敗回傳 null，與「內文是空的」區分）
+  const loadBodyHtml = async (body: string | null): Promise<string | null> => {
+    if (!body || !body.toLowerCase().endsWith(".html")) return body || "";
+    try {
+      return await apiClient.get<string>(toAbsoluteUrl(body), { responseType: "text" });
+    } catch (error) {
+      console.error("讀取內文失敗:", error);
+      return null;
+    }
+  };
+
   // 自己的文章：在論壇開啟編輯視窗（內文存成檔案，先下載 HTML 再交給論壇的編輯模式）
   const editPost = async (item: ProfilePostCard) => {
     if (busyPostId.value) return;
     busyPostId.value = item.id;
     try {
-      const html = await fetchBodyHtml(item.body);
-      if (!html && item.body) {
+      const html = await loadBodyHtml(item.body);
+      if (html === null) {
         Swal.fire({ icon: "error", title: "無法讀取文章內容", text: "請稍後再試" });
         return;
       }
-      useForumStore().openEditMode(item.id, {
+      const forumStore = useForumStore();
+      // 論壇的編輯視窗（NewTopicModal）在「打開」這個變化發生時才同步分類等欄位，
+      // 所以要等論壇頁掛載後才開啟編輯模式（先關閉，避免 persist 留下開啟狀態）
+      forumStore.toggleNewTopicModal(false);
+      await router.push(`/forum/${item.id}`);
+      await nextTick();
+      forumStore.openEditMode(item.id, {
         title: item.title,
         contentHtml: html,
         categoryId: item.categoryId,
         type: 1,
       });
-      await router.push(`/forum/${item.id}`);
     } finally {
       busyPostId.value = null;
     }
@@ -163,7 +181,7 @@
       showCancelButton: true,
       confirmButtonText: "刪除",
       cancelButtonText: "取消",
-      confirmButtonColor: "#d33",
+      confirmButtonColor: "var(--incode-dark)",
       reverseButtons: true,
     });
     if (!result.isConfirmed) return;
@@ -174,10 +192,30 @@
       postsItems.value = postsItems.value.filter((post) => post.id !== item.id);
       if (userProfile.value.articleCount > 0) userProfile.value.articleCount--;
       toast("文章已刪除");
+      await refillAfterDelete();
     } catch (error) {
       Swal.fire({ icon: "error", title: "刪除失敗", text: apiErrorMessage(error) });
     } finally {
       busyPostId.value = null;
+    }
+  };
+
+  // 列表以頁碼分頁：刪除一篇後，後面的文章都往前移一格，直接載入下一頁會漏掉移到這一頁尾端的文章。
+  // 重新讀取目前最後一頁，補上還沒顯示的文章（頁數也以最新的總頁數為準）
+  const refillAfterDelete = async () => {
+    const userId = userProfile.value.id;
+    if (!userId || postsPage.value < 1) return;
+    const seq = postsRequestSeq;
+    try {
+      const data = await contentApi.getUserPosts(userId, { page: postsPage.value, pageSize: POSTS_PAGE_SIZE });
+      const shown = new Set(postsItems.value.map((post) => post.id));
+      const missing = data.items.filter((post) => !shown.has(post.contentId));
+      const cards = await Promise.all(missing.map(toProfileCard));
+      if (seq !== postsRequestSeq) return;
+      postsItems.value = [...postsItems.value, ...cards];
+      postsTotalPages.value = data.totalPages;
+    } catch (error) {
+      console.error("重新載入文章失敗:", error);
     }
   };
 
@@ -209,10 +247,11 @@
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title: item.title, url });
-      } catch {
-        // 使用者取消分享
+        return;
+      } catch (error) {
+        // 使用者取消分享；其他錯誤（權限政策等）改為複製連結
+        if (error instanceof DOMException && error.name === "AbortError") return;
       }
-      return;
     }
     try {
       await navigator.clipboard.writeText(url);

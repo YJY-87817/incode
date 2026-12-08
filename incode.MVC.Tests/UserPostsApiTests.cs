@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
 namespace incode.MVC.Tests;
@@ -120,5 +121,49 @@ public class UserPostsApiTests : IClassFixture<ApiFactory>
         // 未登入時一律 false
         var anonymous = await Json(await _factory.CreateAnonymousClient().GetAsync($"/api/ContentApi/user/{author}/posts"));
         Assert.False(BookmarkOf(anonymous, bookmarked));
+    }
+
+    private async Task AddEntrust(int userId, int contentId, string status)
+    {
+        await using var context = _factory.Db.NewContext();
+        context.EntrustMission.Add(new EntrustMission
+        {
+            UserId = userId, ContentId = contentId, Title = "委託", Detail = "d", RewardPoints = 100,
+            Category = "其他", Status = status, IsActive = true, CreatedAt = DateTime.Now,
+        });
+        await context.SaveChangesAsync();
+    }
+
+    private async Task<int> StatusOf(int contentId)
+    {
+        await using var context = _factory.Db.NewContext();
+        return await context.Content.Where(c => c.ContentId == contentId).Select(c => c.IsActive).SingleAsync();
+    }
+
+    [Fact]
+    public async Task Topic_with_an_open_entrust_cannot_be_deleted_so_the_reserved_points_are_not_stuck()
+    {
+        var author = NewUser();
+        var topic = await AddContent(author, await NewCategory(), ContentTypes.Post, new DateTime(2026, 3, 1));
+        await AddEntrust(author, topic, "open");
+
+        var response = await (await _factory.LoginAsync(author)).DeleteAsync($"/api/ContentApi/{topic}");
+
+        // 修正前：200，文章刪除後委託仍是徵求中、預扣點數卡住
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(ContentStatus.Active, await StatusOf(topic));
+    }
+
+    [Fact]
+    public async Task Topic_whose_entrust_is_closed_can_be_deleted()
+    {
+        var author = NewUser();
+        var topic = await AddContent(author, await NewCategory(), ContentTypes.Post, new DateTime(2026, 3, 2));
+        await AddEntrust(author, topic, "cancelled");
+
+        var response = await (await _factory.LoginAsync(author)).DeleteAsync($"/api/ContentApi/{topic}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(ContentStatus.DeletedByAuthor, await StatusOf(topic));
     }
 }

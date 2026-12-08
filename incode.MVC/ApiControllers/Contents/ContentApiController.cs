@@ -141,7 +141,16 @@ namespace incode.MVC.ApiControllers.Contents
       }
 
       // 由 ContentService 執行軟刪除與權限檢查
-      var success = await _contentService.DeleteContent(id, currentUserId);
+      bool success;
+      try
+      {
+        success = await _contentService.DeleteContent(id, currentUserId);
+      }
+      catch (BusinessException ex)
+      {
+        // 主題有徵求中的委託
+        return Conflict(new { message = ex.Message });
+      }
       if (!success) return NotFound(new { message = "找不到此內容或無權限刪除" });
       return Ok(new { message = "刪除成功" });
     }
