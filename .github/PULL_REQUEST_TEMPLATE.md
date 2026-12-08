@@ -12,19 +12,21 @@
 ### 驗證結果
 請只勾選實際執行且成功的項目；未執行請說明原因。
 
-```bash
-dotnet restore incode.sln
-dotnet build incode.sln --no-restore --configuration Release
-dotnet test incode.sln --no-build --configuration Release
-cd incode.Vue && npm ci && npm run lint && npm run typecheck && npm test && npm run build
-```
+- [ ] `dotnet restore incode.sln`
+- [ ] `dotnet build incode.sln --no-restore --configuration Release`
+- [ ] `dotnet test incode.sln --no-build --configuration Release`
+- [ ] `cd incode.Vue && npm ci`
+- [ ] `cd incode.Vue && npm run lint`
+- [ ] `cd incode.Vue && npm run typecheck`
+- [ ] `cd incode.Vue && npm test`
+- [ ] `cd incode.Vue && npm run build`
 
 手動驗收／測試資料：
 <!-- 寫明環境、操作步驟、預期與實際結果；沒有請填未執行 -->
 
 ### Code Review
 - [ ] 已依 `docs/CODE_REVIEW.md` 審查本次完整 Diff。
-- [ ] 已處理 Critical／High findings；未處理項目已說明原因與風險。
+- [ ] 所有 Critical／High findings 均已修正並驗證；尚未修正的 Critical／High findings 會阻擋合併，不可僅以說明風險取代修正。
 - [ ] 審查結果與測試結果分開記錄，沒有宣稱未執行的檢查通過。
 
 ### 專案專屬檢查
