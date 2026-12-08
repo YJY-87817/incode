@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { toSafeHtml } from "./safeChatHtml.js";
+import { toSafeHtml } from "./safeChatHtml";
 
 describe("toSafeHtml", () => {
   it("空訊息回傳空字串", () => {

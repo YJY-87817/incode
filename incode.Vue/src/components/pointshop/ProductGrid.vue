@@ -1,23 +1,14 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import ProductCard from "@/components/pointshop/ProductCard.vue";
+import type { Product } from "@/types/pointShop";
 
-const props = defineProps({
-  products: {
-    type: Array,
-    required: true,
-  },
-  filteredProducts: {
-    type: Array,
-    required: true,
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-});
+const props = withDefaults(
+  defineProps<{ products: Product[]; filteredProducts: Product[]; loading?: boolean }>(),
+  { loading: false },
+);
 
-const emit = defineEmits(["reset-filters"]);
+const emit = defineEmits<{ "reset-filters": [] }>();
 
 // --- 分頁與排序相關邏輯 ---
 const currentPage = ref(1); // 目前頁碼
@@ -66,7 +57,7 @@ const handleResetFilters = () => {
   emit("reset-filters");
 };
 
-const changePage = (page) => {
+const changePage = (page: number) => {
   if (page >= 1 && page <= totalPages.value) {
     currentPage.value = page;
     // 選擇性：換頁後捲動到頂部

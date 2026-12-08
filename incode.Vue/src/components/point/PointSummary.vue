@@ -1,6 +1,6 @@
 <!-- 可用點數 -->
 <script setup>
-import { usePointStore } from "@/stores/point/pointStore.js";
+import { usePointStore } from "@/stores/point/pointStore";
 const store = usePointStore();
 </script>
 

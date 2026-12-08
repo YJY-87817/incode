@@ -96,8 +96,7 @@
 <script setup>
 import { ref, watch, computed } from "vue";
 import { storeToRefs } from "pinia";
-import { useUserStore } from "@/stores/users/user.js";
-import { useAuthStore } from "@/stores/users/auth.js";
+import { useUserStore } from "@/stores/users/user";
 
 const props = defineProps({
   userId: { type: [Number, String], required: true },
@@ -106,14 +105,8 @@ const props = defineProps({
 
 const isOpen = defineModel("modelValue");
 const userStore = useUserStore();
-const { followingList, followersList, isLoading } = storeToRefs(userStore);
-const { fetchFollowingList, fetchFollowersList, unfollowUser } = userStore;
+const { isLoading } = storeToRefs(userStore);
 const currentTab = ref(props.initialTab);
-
-const authStore = useAuthStore();
-const isMyProfile = computed(
-  () => String(props.userId) === String(authStore.user?.id),
-);
 
 const fetchList = async () => {
   // 無論是誰，都使用「有 ID 參數」的 API 來抓取，這樣最統一

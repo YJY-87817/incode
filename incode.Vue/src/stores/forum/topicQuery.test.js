@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { topicPageCache } from "@/stores/forum/caches.js";
+import { topicPageCache } from "@/stores/forum/caches";
 import {
   TOPIC_SORT_OPTION_TO_API,
   buildTopicsCacheKey,
   clearTopicPageCache,
   getCachedTopicPage,
   normalizeTopicSortOption,
-} from "@/stores/forum/topicQuery.js";
+} from "@/stores/forum/topicQuery";
 
 afterEach(() => {
   clearTopicPageCache();

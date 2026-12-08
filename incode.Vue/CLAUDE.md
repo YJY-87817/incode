@@ -12,8 +12,8 @@
   （**不要在程式中寫死後端網址**，一律讀這兩個變數；正式環境以 `.env.production` 覆寫）
 - 登入：後端 Cookie 驗證，axios 必須帶 `withCredentials: true`
   - 全域 `axios`：`main.js` 設定 `axios.defaults.withCredentials` / `baseURL`
-  - `src/api/request.js` 的 `apiClient`、`src/api/pointClient.js`：`axios.create` 建立時就複製預設值，所以自己設定了 `withCredentials: true`
-  - 401 處理統一在 `src/api/authInterceptor.js`（三個 axios 都有安裝；**新增 axios 實例時也要 `installAuthInterceptor()`**）：
+  - `src/api/request.ts` 的 `apiClient`（回應攔截器直接回傳 body，型別以 `ApiClient` 描述：`apiClient.get<T>()` 回傳 `Promise<T>`）、`src/api/pointClient.ts`：`axios.create` 建立時就複製預設值，所以自己設定了 `withCredentials: true`
+  - 401 處理統一在 `src/api/authInterceptor.ts`（三個 axios 都有安裝；**新增 axios 實例時也要 `installAuthInterceptor()`**）：
     已登入狀態收到 401 → 清除登入狀態、提示「登入已逾時」並導向登入頁（`?redirect=` 回原頁）；
     未登入時全域 axios 導向登入頁，`apiClient` / `pointClient` 只把錯誤拋給呼叫端
 - **色票**：`src/assets/css/theme.css` 定義 `--incode-light` / `--incode-accent` / `--incode-primary` / `--incode-dark` 與深淺色（依用途命名；半透明用 `rgba(var(--incode-xxx-rgb), 0.3)`），
@@ -21,21 +21,21 @@
   （Vuetify 無法算出對比的文字顏色）。Bootstrap / Material Kit 的 `primary` 在 `src/assets/scss/material-kit/custom/_variables.scss`。改色時三處一起改
 - **Vuetify**：元件由 `vite-plugin-vuetify` 自動匯入（不要 `import * as components`）。圖示為 SVG，
   只有 `src/plugins/vuetifyIcons.js` 登記的 `mdi-xxx` 會顯示，**用新圖示要先在那裡登記**；沒有 MDI 字型 CSS，不能寫 `<i class="mdi mdi-xxx">`
-- **儲值流程**：`Recharge.vue` 建立訂單後把訂單編號存到 sessionStorage（`utils/rechargeOrder.js`）再送出綠界表單；
+- **儲值流程**：`Recharge.vue` 建立訂單後把訂單編號存到 sessionStorage（`utils/rechargeOrder.ts`）再送出綠界表單；
   綠界導回 `/recharge-result`，以 `GET PointRechargeApi/order/{orderNo}` 輪詢實際狀態（不要假設付款成功）
 - **任務**：只有平台任務可以「接取」（`taskStore.claimTask`）；委託任務是到討論串回覆，由委託人選最佳解答
 - **論壇編輯器**：`components/contents/TiptapEditor.vue`（Tiptap 3）。ProseMirror 相關 import 一律用 `@tiptap/pm/*`，
   不要直接 import `prosemirror-*`（版本不同時 `instanceof` 會失效）；StarterKit 已內含 Underline / Link，不要重複加入
-- **電影（TMDB）**：首頁 `MovieCarousel.vue` 與 `/movie/:id`（`MovieDetailView.vue`）只呼叫後端 `api/MovieApi/*`（`api/movieApi.js`），不要在前端直接打 TMDB 或放 Token。
-  圖片網址由 `utils/movie.js` 的 `tmdbImage(path, size)` 組成（後端只回相對路徑）；頁面要保留 `TmdbAttribution.vue` 的標示（TMDB 官方 logo + 聲明文字，條款要求）
+- **電影（TMDB）**：首頁 `MovieCarousel.vue` 與 `/movie/:id`（`MovieDetailView.vue`）只呼叫後端 `api/MovieApi/*`（`api/movieApi.ts`），不要在前端直接打 TMDB 或放 Token。
+  圖片網址由 `utils/movie.ts` 的 `tmdbImage(path, size)` 組成（後端只回相對路徑）；頁面要保留 `TmdbAttribution.vue` 的標示（TMDB 官方 logo + 聲明文字，條款要求）
 - **路由**：新頁面一律 `component: () => import("@/views/...")` 延遲載入（只有首頁直接 import）
 - 論壇內文以 `components/common/HtmlIframe.vue` 顯示（sandbox 固定為 `allow-same-origin allow-popups allow-popups-to-escape-sandbox`）。
   **不要加 `allow-scripts`**：與 `allow-same-origin` 同時存在時 sandbox 形同無效
-- `v-html` 前一律過濾：論壇內容用 `utils/sanitizeHtml.js`；聊天訊息用 `ChatWidget.vue` 的 `toSafeHtml`（使用者輸入跳脫為純文字，其餘以 DOMPurify 過濾）
+- `v-html` 前一律過濾：論壇內容用 `utils/sanitizeHtml.ts`；聊天訊息用 `ChatWidget.vue` 的 `toSafeHtml`（使用者輸入跳脫為純文字，其餘以 DOMPurify 過濾）
 - **帳號安全**：會員中心（`UserIndex.vue`）卡片的「修改密碼」（`components/users/ChangePasswordDialog.vue`，Google 帳號不顯示；
   錯誤訊息顯示在對話框內，SweetAlert 會被 `v-dialog` 的遮罩蓋住）與 Email 未驗證提示（重寄驗證信）；驗證信連結為 `/verify-email`（`VerifyEmailView.vue`）。
   `userProfile.emailVerified` / `isGoogleAccount` 只有看自己時才有值
-- 登入狀態：`src/stores/users/auth.js`（`App.vue` 掛載時呼叫 `checkAuth()`）。
+- 登入狀態：`src/stores/users/auth.ts`（`App.vue` 掛載時呼叫 `checkAuth()`）。
   元件中請用 `computed(() => authStore.isAuthenticated)`，**不要**存成常數（會失去響應式）
 
 ## 目錄
@@ -47,16 +47,17 @@
 src/
 ├── main.js / App.vue / material-kit.js
 ├── plugins/vuetifyIcons.js  Vuetify 用到的 MDI 圖示（SVG）
-├── router/index.js
+├── router/index.ts
 ├── api/                    後端 API 呼叫
-│   ├── request.js          共用 axios (apiClient，baseURL = VITE_API_BASE_URL)
-│   ├── authInterceptor.js  所有 axios 共用的 401 處理
-│   ├── pointClient.js      點數模組用的 axios (baseURL = VITE_BASE_URL，呼叫路徑自帶 /api)
-│   └── contentApi.js / contentInteractionApi.js / imageApi.js / pointShopApi.js
-├── stores/                 Pinia
-│   ├── chatStore.js / forumStore.js   forumStore 只放 state / getters，actions 與輔助函式在 forum/
-│   ├── forum/              論壇 store 的輔助模組（caches 快取 Map、topicQuery、bestAnswerCache、contentHtml、avatars、normalizers、entrustMeta、constants）
-│   │   └── actions/        依功能分組的 actions（category / topic / thread / compose / interaction / ui），在 forumStore.js 以 `...xxxActions` 展開
+│   ├── request.ts          共用 axios (apiClient，baseURL = VITE_API_BASE_URL，回傳 body)
+│   ├── authInterceptor.ts  所有 axios 共用的 401 處理
+│   ├── pointClient.ts      點數模組用的 axios (baseURL = VITE_BASE_URL，呼叫路徑自帶 /api)
+│   └── contentApi.ts / contentInteractionApi.ts / imageApi.ts / movieApi.ts / pointShopApi.ts
+├── types/                  API 型別：api.ts（ResultDto<T>、PagedResult<T>）、contents / movies / point / pointShop / users（對照後端 Dtos/）
+├── stores/                 Pinia（全部為 TS）
+│   ├── chatStore.ts / forumStore.ts   forumStore 只放 getters，state 在 forum/state.ts，actions 與輔助函式在 forum/
+│   ├── forum/              論壇 store 的輔助模組（state 型別與初始值、context（actions 的 this 型別）、caches 快取 Map、topicQuery、bestAnswerCache、contentHtml、avatars、normalizers、entrustMeta、constants、loose）
+│   │   └── actions/        依功能分組的 actions（category / topic / thread / compose / interaction / ui），在 forumStore.ts 以 `...xxxActions` 展開
 │   ├── point/              missionStore / pointStore / taskStore
 │   ├── pointshop/          cartStore (persist)
 │   └── users/              auth / user
@@ -73,10 +74,10 @@ src/
 │   ├── contents/           論壇：TopicListView（外層卡片，量測寬度）→ ThreadDetailView（詳情）/ TopicList（列表）；其餘為 ThreadPost、InteractionButtons、NewTopicModal 等
 │   ├── point/  users/
 │   └── pointshop/          Cart (全站購物車側欄，掛在 App.vue) 與商城元件
-├── composables/            useForumPost / useLoginGuardAlert / useWindowsWidth / useAddToCart / useDesktopExpand；
+├── composables/            （全部為 TS）useForumPost / useLoginGuardAlert / useWindowsWidth / useAddToCart / useDesktopExpand；
 │                           論壇列表與詳情：useForumNavigation / useTopicListLayout / useTopicSort / useTopicInteractionHandlers /
 │                           useForumInteractionSync / useThreadReply / useThreadPagination / useBestAnswer
-├── utils/                  contentBody / sanitizeHtml / pointShopUtils / pointShopSwal / avatar / pagination
+├── utils/                  （全部為 TS）contentBody / sanitizeHtml / safeChatHtml / html（escapeHtml）/ pointShopUtils / pointShopSwal / avatar / pagination / movie / rechargeOrder
 └── assets/                 css (含 pointshop.css) / scss (Material Kit) / js (Material Kit 外掛) / fonts / img
 ```
 
@@ -86,18 +87,18 @@ src/
 |---|---|
 | `views/pointshop/` | `ProductView`（商品列表 / 詳情的父頁）、`OrderView`、`CheckoutView` |
 | `components/pointshop/` | `Cart`、`ProductGrid`、`ProductCard`、`ProductDetail`、`FilterPanel`、`OrderList`、`OrderItem`、`FilterOrder`、`CheckoutCart`、`CheckoutForm` |
-| `api/pointShopApi.js` | API 呼叫 |
-| `stores/pointshop/cartStore.js` | 購物車 (persist)；`addToCart` / `updateQuantity` 不超過庫存；`syncWithProducts` 以最新商品資料同步 |
-| `utils/pointShopSwal.js` | SweetAlert 共用設定與 `alertSuccess` / `alertError` / `alertWarning` / `confirmDialog` |
-| `utils/pointShopUtils.js` | `productImageUrl`、`ORDER_STATUS`、`validateShipping`、日期格式、`ensureOk` / `errorText` / `isBusinessError` |
-| `composables/useAddToCart.js`、`useDesktopExpand.js` | 加入購物車 + 提示、篩選面板桌面版預設展開 |
+| `api/pointShopApi.ts` | API 呼叫（型別在 `types/pointShop.ts`） |
+| `stores/pointshop/cartStore.ts` | 購物車 (persist)；`addToCart` / `updateQuantity` 不超過庫存；`syncWithProducts` 以最新商品資料同步 |
+| `utils/pointShopSwal.ts` | SweetAlert 共用設定與 `alertSuccess` / `alertError` / `alertWarning` / `confirmDialog` |
+| `utils/pointShopUtils.ts` | `productImageUrl`、`ORDER_STATUS`、`validateShipping`、日期格式、`ensureOk` / `errorText` / `isBusinessError` |
+| `composables/useAddToCart.ts`、`useDesktopExpand.ts` | 加入購物車 + 提示、篩選面板桌面版預設展開 |
 | `assets/css/pointshop.css` | `.btn-custom-primary` 與篩選面板共用樣式（由商城頁面與 Cart 匯入） |
 
 ### 慣例
 
 - **錯誤處理**：後端業務失敗回 4xx + `{ ok: false, message }`（舊 API 可能是 200 + `ok: false`）。
   成功路徑用 `ensureOk(res)`，失敗用 `errorText(error)` 顯示訊息、`isBusinessError(error)` 判斷是否要重新整理資料。
-- 提示框一律用 `pointShopSwal.js`，不要每個元件自己寫 `didOpen` 改按鈕顏色。
+- 提示框一律用 `pointShopSwal.ts`，不要每個元件自己寫 `didOpen` 改按鈕顏色。
 - 插入 SweetAlert `html` 的使用者輸入要先 `escapeHtml()`。
 - 訂單狀態用 `ORDER_STATUS`，會員只能修改 / 取消「待處理」訂單（後端也會檢查）。
 - 訂單明細在展開訂單時才載入（`OrderItem.vue`），列表重新整理時不要清空列表（保留展開狀態）。
@@ -107,13 +108,26 @@ src/
 
 - `npm ci`（依 `package-lock.json` 安裝；新增 / 升級套件用 `npm install <套件>` 並一併提交 lockfile）、`npm run dev`、`npm run build`
 - `vite.config.js`：`incode.Vue/` 下有 `key.pem` / `cert.pem`（已 gitignore）時 dev server 使用 HTTPS，沒有時改為 HTTP；`npm run build` 不需要憑證
-- CI（repo 根目錄 `.github/workflows/ci.yml`）在 Linux 執行 `npm ci` + `npm run build`，匯入路徑大小寫錯誤會讓 PR 檢查失敗
-- ESLint 9 沒有 `eslint.config.js`，`npm run lint` 目前無法執行
-- 單元測試：`npm test`（Vitest + jsdom，測試檔與原始檔同資料夾 `*.test.js`；涵蓋 sanitizeHtml、safeChatHtml、pointShopUtils、authInterceptor），CI 會執行。`toSafeHtml` 已從 `ChatWidget.vue` 抽到 `utils/safeChatHtml.js`。曾以 Playwright（環境內建 Chromium）+ 攔截 API 回應的方式做瀏覽器冒煙測試
+- CI（repo 根目錄 `.github/workflows/ci.yml`）在 Linux 執行 `npm ci` + `npm run lint` + `npm run typecheck` + `npm test` + `npm run build`，匯入路徑大小寫錯誤會讓 PR 檢查失敗
+- `npm run lint`（ESLint 9 flat config `eslint.config.mjs`：`eslint:recommended` + `vue/flat/essential`，CI 會執行，有錯誤時 PR 檢查失敗）、`npm run lint:fix`；
+  格式交給 Prettier（`npm run format`，ESLint 不檢查格式；既有檔案尚未整批格式化，不要順手整檔格式化造成大 diff）
+- **TypeScript（逐步導入中）**：`tsconfig.json`（`@vue/tsconfig` + `allowJs`），`npm run typecheck`（`vue-tsc --noEmit`，CI 會執行）。
+  只檢查 `.ts` 與 `<script setup lang="ts">` 的 `.vue`（strict），`.js` 與 JS 的 `.vue` 不檢查（`checkJs: false`），兩者可以互相 import。
+  **新檔案用 TS 寫**；修改既有元件時可以順手改成 `lang="ts"`，不要一次大量轉換。ESLint 對 `.ts` 另外套用 `typescript-eslint` recommended。
+  `src/api/`、`src/stores/`、`src/composables/`、`src/utils/`、`src/router/` 已全部改為 TS，元件依模組逐步改為 `lang="ts"`（已完成：點數商城 `components/pointshop/`、`views/pointshop/`），API 型別在 `src/types/`（對照後端 `Dtos/`，後端輸出 camelCase，**不要再寫大寫開頭 / snake_case 的欄位備援**）；
+  改後端 DTO 時同步修改這裡。import TS 檔不要寫 `.js` 副檔名（`@/api/request`、`@/stores/forumStore`），Vite 只在 TS 檔內才會把 `.js` 對應到 `.ts`。
+  - 論壇 store 的 actions 分散在 `stores/forum/actions/*.ts`，每個方法的第一個參數寫 `this: ForumStoreContext`（`stores/forum/context.ts`：state + getters + 所有 actions）並**標註回傳型別**
+    （actions 互相呼叫形成型別循環，沒有標註會變成 any）；新增 getter 時同步修改 `ForumGetters`（`forumStore.ts` 會檢查兩者一致）。
+    state 的型別與初始值在 `stores/forum/state.ts`，**forumStore 有 persist**，改 state 結構要考慮使用者 localStorage 中的舊資料
+  - 元件：props / emits 用型別宣告（`defineProps<{ product: Product }>()`、`defineEmits<{ refresh: [] }>()`，有預設值時用 `withDefaults`）；
+    模板中的 `$event.target` 型別是 `EventTarget | null`，在 script 寫小函式轉型（例：`FilterPanel.vue` 的 `inputValue`）。只在元件間傳遞的型別（例如商品篩選條件 `ProductFilters`）也放 `src/types/`
+  - HTML 跳脫統一用 `utils/html.ts` 的 `escapeHtml`（`pointShopUtils`、論壇 `contentHtml`、`safeChatHtml` 共用）
+  - `stores/forum/normalizers.ts` 等處讀取欄位名稱不固定的舊資料用 `stores/forum/loose.ts` 的 `pickFirst`（有測試涵蓋），新程式直接使用 DTO 型別
+  `typescript` 固定在 6.0.x（`typescript-eslint` 支援到 6.0；TypeScript 7 是原生版，vue-tsc 尚未支援）
+- 單元測試：`npm test`（Vitest + jsdom，測試檔與原始檔同資料夾 `*.test.js` / `*.test.ts`；涵蓋 sanitizeHtml、safeChatHtml、pointShopUtils、authInterceptor），CI 會執行。`toSafeHtml` 已從 `ChatWidget.vue` 抽到 `utils/safeChatHtml.ts`。曾以 Playwright（環境內建 Chromium）+ 攔截 API 回應的方式做瀏覽器冒煙測試
 
 ## 已知問題
 
-- `src/api/imageApi.js` 的 `deleteImage` 呼叫 `/image`，後端實際是 `DELETE /api/images/delete?path=`（且僅限後台管理員），目前無作用。
 - 匯入路徑請與實際檔名大小寫一致（Windows / macOS 不分大小寫，但 Linux build 會失敗）。
 - 完整問題清單見根目錄 `CLAUDE.md` 的「全專案檢查結果」。
 

@@ -175,7 +175,6 @@ const initSignalR = async () => {
             }
 
             // AI 訊息 (包含純文字與 Markdown)
-            let imgUrl = null;
             let textContent = message;
 
             if (type === 'AI' || type === 'AI_Image') {
@@ -361,7 +360,7 @@ const sendImageWithText = async (file, text) => {
             if (sessionId > 0 && connection.value) {
                 await connection.value.invoke("JoinSessionGroup", sessionId.toString());
             }
-        } catch (e) { return; }
+        } catch { return; }
     }
     
     const sid = currentSessionId.value;

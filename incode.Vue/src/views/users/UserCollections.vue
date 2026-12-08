@@ -19,7 +19,4 @@
   </div>
 </template>
 
-<script setup>
-import { onMounted, onUnmounted, ref, computed } from "vue";
-import { useRouter } from "vue-router";
-</script>
+<script setup></script>

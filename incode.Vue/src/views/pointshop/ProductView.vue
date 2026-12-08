@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted, computed, watch } from "vue";
 import {
   getProducts,
@@ -6,6 +6,7 @@ import {
 } from "@/api/pointShopApi";
 import { useCartStore } from "@/stores/pointshop/cartStore";
 import FilterPanel from "@/components/pointshop/FilterPanel.vue";
+import type { FilterOption, Product, ProductFilters } from "@/types/pointShop";
 import "@/assets/css/pointshop.css";
 
 // 套版範例
@@ -13,12 +14,12 @@ import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
 import DefaultFooter from "@/components/layout/FooterCentered.vue";
 
 const cartStore = useCartStore();
-const products = ref([]);
+const products = ref<Product[]>([]);
 const loading = ref(true);
 // 目前商品的最高點數，重設篩選時用來還原價格上限
 const maxProductPrice = ref(10000);
 
-const defaultFilters = () => ({
+const defaultFilters = (): ProductFilters => ({
   minPrice: 0,
   maxPrice: maxProductPrice.value,
   categories: [],
@@ -31,8 +32,8 @@ const defaultFilters = () => ({
 const filters = ref(defaultFilters());
 
 // 可選的類別 / 系列 (由商品資料動態產生)
-const toOptions = (values) =>
-  [...new Set(values.filter(Boolean))].map((name, index) => ({
+const toOptions = (values: (string | null)[]): FilterOption[] =>
+  [...new Set(values.filter((v): v is string => Boolean(v)))].map((name, index) => ({
     id: index + 1,
     name,
   }));
@@ -80,20 +81,20 @@ const filteredProducts = computed(() => {
     (product) =>
       product.point >= f.minPrice &&
       product.point <= f.maxPrice &&
-      (f.categories.length === 0 || f.categories.includes(product.type)) &&
-      (f.series.length === 0 || f.series.includes(product.series)) &&
+      (f.categories.length === 0 || (product.type != null && f.categories.includes(product.type))) &&
+      (f.series.length === 0 || (product.series != null && f.series.includes(product.series))) &&
       (!f.inStock || product.stock > 0),
   );
 });
 
 // 勾選 / 取消勾選
-const toggleIn = (list, value) => {
+const toggleIn = (list: string[], value: string) => {
   const index = list.indexOf(value);
   if (index > -1) list.splice(index, 1);
   else list.push(value);
 };
-const toggleCategory = (name) => toggleIn(filters.value.categories, name);
-const toggleSeries = (name) => toggleIn(filters.value.series, name);
+const toggleCategory = (name: string) => toggleIn(filters.value.categories, name);
+const toggleSeries = (name: string) => toggleIn(filters.value.series, name);
 
 // 有搜尋關鍵字時，清空 search 會觸發下方 watch 重新載入全部商品；
 // 沒有關鍵字時目前清單就是全部商品，不需要重抓
@@ -101,12 +102,12 @@ const resetFilters = () => {
   filters.value = defaultFilters();
 };
 
-const handleFilterUpdate = (newFilters) => {
+const handleFilterUpdate = (newFilters: ProductFilters) => {
   filters.value = newFilters;
 };
 
 // 停止輸入 300ms 後才搜尋 (避免每打一個字就打一次 API)
-let searchTimer = null;
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
 watch(
   () => filters.value.search,
   (newSearch) => {

@@ -1,14 +1,13 @@
 <script setup>
 import { reactive, onMounted, watch, ref, computed } from "vue";
 import { CONTENT_TYPES, useForumStore } from "@/stores/forumStore";
-import apiClient from "@/api/request.js";
+import apiClient from "@/api/request";
 import { TiptapEditor } from "@/components/contents/lazyTiptapEditor";
 import { useForumPost } from "@/composables/useForumPost";
 import Swal from "sweetalert2";
 
 const forumStore = useForumStore();
-const { getModeTitle, validatePost, publishPost, hasDraftContent } =
-  useForumPost();
+const { getModeTitle, publishPost, hasDraftContent } = useForumPost();
 
 const modalMode = computed(() => forumStore.newTopic?.mode || "post");
 const isPostMode = computed(() => modalMode.value === "post");
@@ -386,7 +385,7 @@ watch(
 
 watch(
   () => newTopicState.categoryId,
-  (value) => {
+  () => {
     selectedSubCategoryId.value = null;
     subCategorySearch.value = "";
   },

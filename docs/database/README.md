@@ -56,7 +56,7 @@ docker compose up -d
 |---|---|---|
 | `role` | 0 superadmin、1 admin、2 member、3 guest | `Constants/RoleType.cs`；後台登入只允許 role_id = 1，註冊預設 2 |
 | `point_type_definition` | 1～10 點數異動類型 | `Constants/PointEnum.cs` 的 `PointType` |
-| `interaction_category` | 1 like、2 hide、3 bookmark、4 report、5 best_answer、6 tip | 前端 `api/contentInteractionApi.js` 以 ID 呼叫；後端以名稱 `best_answer` 找最佳解答分類 |
+| `interaction_category` | 1 like、2 hide、3 bookmark、4 report、5 best_answer、6 tip | 前端以 ID 呼叫（`types/contents.ts` 的 `MemberInteractionCategoryId`、`stores/forum/actions/interactionActions.ts`）；後端以名稱 `best_answer` 找最佳解答分類 |
 
 ## 重新產生建表腳本
 

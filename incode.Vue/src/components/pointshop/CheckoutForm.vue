@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
 import { useCartStore } from "@/stores/pointshop/cartStore";
@@ -17,7 +17,8 @@ import {
   normalizePhone,
   validateShipping,
 } from "@/utils/pointShopUtils";
-import { useAuthStore } from "@/stores/users/auth.js";
+import { useAuthStore } from "@/stores/users/auth";
+import type { ShipAddress } from "@/types/pointShop";
 
 const authStore = useAuthStore();
 // 用 computed 保持響應式，登入狀態改變 (例如 checkAuth 完成) 時才會跟著更新
@@ -33,8 +34,8 @@ const remark = ref("");
 // 送出中，避免重複點擊建立多張訂單
 const submitting = ref(false);
 // 過去填寫的寄送資訊 (null 表示尚未載入)
-const userInfo = ref(null);
-const selectedShippingRecord = ref(null);
+const userInfo = ref<ShipAddress[] | null>(null);
+const selectedShippingRecord = ref<ShipAddress | null>(null);
 
 // 是否有實體商品（需要寄送資訊）
 const hasPhysicalProducts = computed(() =>
@@ -62,9 +63,9 @@ const handleFastFill = () => {
 };
 
 // 建立訂單失敗：點數不足時提供前往點數明細
-const showCreateFailed = async (message) => {
+const showCreateFailed = async (message: string) => {
   // 後端訊息可能是「您的點數不足」或「會員點數不足」
-  if (message?.includes("點數不足")) {
+  if (message.includes("點數不足")) {
     const result = await shopSwal.fire({
       title: "訂單新增失敗!",
       text: message,

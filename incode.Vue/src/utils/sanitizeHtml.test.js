@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { normalizeRichContent } from "./sanitizeHtml.js";
+import { normalizeRichContent } from "./sanitizeHtml";
 
 describe("normalizeRichContent", () => {
   it("空輸入", () => {

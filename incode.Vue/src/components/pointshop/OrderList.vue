@@ -1,20 +1,17 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch } from "vue";
+import { isAxiosError } from "axios";
 import { getOrdersByUser } from "@/api/pointShopApi";
 import OrderItem from "@/components/pointshop/OrderItem.vue";
-import { useAuthStore } from "@/stores/users/auth.js";
+import { useAuthStore } from "@/stores/users/auth";
+import type { Order } from "@/types/pointShop";
 
-const props = defineProps({
-  status: {
-    type: String,
-    default: "",
-  },
-});
+const props = withDefaults(defineProps<{ status?: string }>(), { status: "" });
 
 const authStore = useAuthStore();
 // 用 computed 保持響應式，登入狀態改變時才會跟著更新 (template 會自動解包)
 const Islogin = computed(() => authStore.isAuthenticated);
-const orders = ref([]);
+const orders = ref<Order[]>([]);
 const loading = ref(true);
 const loadError = ref(false);
 
@@ -41,7 +38,7 @@ const loadOrders = async () => {
   } catch (error) {
     orders.value = [];
     // 401 代表未登入，其餘顯示錯誤訊息
-    if (error.response?.status !== 401) loadError.value = true;
+    if (!isAxiosError(error) || error.response?.status !== 401) loadError.value = true;
   } finally {
     loading.value = false;
   }

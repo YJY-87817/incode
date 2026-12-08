@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   escapeHtml, normalizePhone, isValidMobile, validateShipping,
   ensureOk, ApiFailError, isBusinessError, errorText,
-} from "./pointShopUtils.js";
+} from "./pointShopUtils";
 
 describe("pointShopUtils", () => {
   it("escapeHtml 跳脫特殊字元", () => {

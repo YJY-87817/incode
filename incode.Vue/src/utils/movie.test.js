@@ -7,7 +7,7 @@ import {
   taipeiToday,
   tmdbImage,
   youtubeEmbedUrl,
-} from "@/utils/movie.js";
+} from "@/utils/movie";
 
 describe("tmdbImage", () => {
   it("組出完整的 TMDB 圖片網址", () => {

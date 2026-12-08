@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from "vue"; // 引入 computed
+import { ref, onMounted } from "vue";
 import { useTaskStore } from "@/stores/point/taskStore";
 
 // 引入元件
@@ -15,10 +15,6 @@ const store = useTaskStore();
 // 狀態控制
 const isDrawerOpen = ref(false);
 const selectedTask = ref(null);
-
-// 安全讀取長度的計算屬性 (防止 undefined.length 報錯)
-const missionCount = computed(() => store.missions?.length || 0);
-const entrustCount = computed(() => store.entrustMissions?.length || 0);
 
 const openDetail = (task) => {
   selectedTask.value = task;

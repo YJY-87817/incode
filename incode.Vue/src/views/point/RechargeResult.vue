@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, ref } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
 import axios from "axios";
-import { RECHARGE_ORDER_KEY } from "@/utils/rechargeOrder.js";
+import { RECHARGE_ORDER_KEY } from "@/utils/rechargeOrder";
 
 const router = useRouter();
 const route = useRoute();

@@ -14,7 +14,7 @@ const extractFirstImage = (htmlContent) => {
   if (!imgTag) return null;
   let src = imgTag.getAttribute("src");
   if (src && !src.startsWith("http")) {
-    const cleanPath = src.replace(/^[\.\/]+/, "");
+    const cleanPath = src.replace(/^[./]+/, "");
     return `${STATIC_BASE_URL}/${cleanPath}`;
   }
   return src;
@@ -115,7 +115,7 @@ onMounted(() => {
 
     <v-row v-else>
       <v-col
-        v-for="(item, index) in items"
+        v-for="item in items"
         :key="item.id"
         cols="12"
         sm="6"

@@ -306,14 +306,14 @@
 import { ref, computed, onMounted, watch, nextTick } from "vue";
 import { useRouter } from "vue-router";
 import HtmlIframe from "@/components/common/HtmlIframe.vue";
-import contentApi from "@/api/contentApi.js";
-import { CONTENT_TYPES, useForumStore } from "@/stores/forumStore.js";
+import contentApi from "@/api/contentApi";
+import { CONTENT_TYPES, useForumStore } from "@/stores/forumStore";
 import { useLoginGuardAlert } from "@/composables/useLoginGuardAlert";
 import InteractionButtons from "@/components/contents/InteractionButtons.vue";
 import QuickReplyBox from "@/components/contents/QuickReplyBox.vue";
 import UserPreview from "@/components/users/UserPreview.vue";
-import { normalizeRichContent } from "@/utils/sanitizeHtml.js";
-import { toAbsoluteUrl, formatDate } from "@/utils/contentBody.js";
+import { normalizeRichContent } from "@/utils/sanitizeHtml";
+import { toAbsoluteUrl, formatDate } from "@/utils/contentBody";
 import Swal from "sweetalert2";
 
 const forumStore = useForumStore();
@@ -1081,7 +1081,7 @@ function handleEditContent(contentId) {
 /**
  * 處理刪除內容
  */
-async function handleDeleteContent(contentId) {
+async function handleDeleteContent() {
   // 刪除成功後重新載入數據
   // fetchTopics 會更新分類統計
   await forumStore.fetchTopics();

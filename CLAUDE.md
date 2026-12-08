@@ -112,7 +112,7 @@ incode/
   位置由 `App:UploadRoot` 設定（預設 `App_Data/uploads`），正式環境設成部署資料夾以外的絕對路徑。
   論壇內文檔（`/contents/`）只在公開中的文章指向它時提供（`ContentBodyAccess`）：改變文章狀態或內文的程式要呼叫 `ContentBodyAccess.Evict`
 - **顯示使用者內容**：Razor 不要對會員 / AI 產生的內容用 `@Html.Raw`；需要保留格式時先經 DOMPurify（`~/lib/dompurify`）。
-  前端 `v-html` 前一律過濾（論壇用 `utils/sanitizeHtml.js`，聊天用 `ChatWidget.vue` 的 `toSafeHtml`）。
+  前端 `v-html` 前一律過濾（論壇用 `utils/sanitizeHtml.ts`，聊天用 `ChatWidget.vue` 的 `toSafeHtml`）。
 - **色票**（前後台共用，https://colorhunt.co/palette/131b2b2f4a635b91a3cfeae0）：light `#CFEAE0`（淺色底）、accent `#5B91A3`（點綴 / 標題列底色，白字只適合大字）、
   primary `#2F4A63`（主色）、dark `#131B2B`（文字 / 深色區塊）。變數依用途命名（`--incode-light` / `accent` / `primary` / `dark` 與深淺色），換色票只改色碼。
   後台用 `wwwroot/css/theme.css` 的 `var(--incode-*)`（`_Layout` 與登入頁在 sb-admin-2 之後載入），`sb-admin-2.css` 的 primary 系列已換色；
@@ -645,6 +645,43 @@ incode/
     - 前台：新增 `src/assets/css/theme.css`（CSS 變數）與 `src/plugins/themeColors.js`（Vuetify 主題色 `primary` / `accent` / `brand-dark` / `brand-light`），
       Material Kit 的 `$primary`、標題顏色設定在 `src/assets/scss/material-kit/custom/_variables.scss`；
       元件中寫死的藍綠色系（`#145369`、`#86b0bd`、`#fff0dd`、聊天的藍色等）全部改為 `var(--incode-*)`
+
+57. 前端 ESLint 修復與 TypeScript 導入（第一階段）：
+    - **ESLint**：ESLint 9 不讀 `.eslintrc.cjs`，`npm run lint` 一直無法執行。改為 flat config `incode.Vue/eslint.config.mjs`
+      （規則同原本：`eslint:recommended` + `vue/flat/essential`；格式交給 Prettier，`npm run format`），CI 前端 job 加上 lint。
+      修正 lint 找到的問題：`UserPost.vue` 下載內文失敗時 catch 引用 try 內的 `targetUrl`（ReferenceError，整個「我的文章」列表載入失敗）、
+      `InteractionButtons.vue` 重複宣告 5 個 props、`QuickReplyBox.vue` 沒有作用的 `<transition>`、未使用的變數 / import 與空的 `chatStore.sendUserMessage` / `uploadImage`
+    - **TypeScript 基礎設定**：`typescript` 6.0、`vue-tsc`、`@vue/tsconfig`、`typescript-eslint`；`jsconfig.json` → `tsconfig.json`
+      （`allowJs`、`checkJs: false`：只檢查 `.ts` 與 `lang="ts"` 的 `.vue`，以 strict 檢查），`npm run typecheck`，CI 加上 Type check。
+      之後新檔案用 TS 寫，既有元件修改時再逐步轉換
+    - **API 層改為 TS**：`src/api/*` 全部改為 `.ts`，回應 / 請求型別放 `src/types/`（`ResultDto<T>`、`PagedResult<T>`、論壇 / 互動 / 電影 / 商城 DTO，對照後端 `Dtos/`）；
+      `apiClient` 以 `ApiClient` 介面描述「攔截器回傳 body」。依後端實際回應簡化 `contentInteractionApi`：
+      原本猜測 8 種陣列包裝、大寫 / snake_case 欄位，最佳解答查詢依序試 3 個其實是同一支的端點、失敗再查互動分類與互動紀錄比對
+      （後端的互動紀錄沒有委託 ID，比對永遠不成立）→ 改為只查 `best-answer/{id}`，失敗時回傳 fallback（行為不變）。
+      刪除沒有呼叫端的 `getCategories`、`getInteractions`、`like` / `bookmark` / `block` / `hide`、`getBestAnswerContentId`，
+      以及打錯端點、從未生效的 `imageApi.deleteImage` / `deleteMultipleImages` / `uploadMultipleImages`。新增 `contentInteractionApi.test.ts`、`imageApi.test.ts`
+    - 選最佳解答成功的回應是 `data.bestContentId` / `bestUserId`（型別 `SelectBestAnswerData`），`InteractionButtons.vue` 讀的 `rewardedUserId` 不存在，
+      目前沒有元件使用該值，暫不修改
+
+58. 前端 TypeScript 第二階段：`incode.Vue/src/stores/**` 與 `src/composables/**` 全部改為 TS（新增 `types/users.ts`、`types/point.ts`）：
+    - 論壇 store：state 的型別與初始值移到 `stores/forum/state.ts`（欄位與初始值不變，`forumStore` 的 persist 資料相容，snapshot 測試相同）；
+      actions 以 `this: ForumStoreContext`（`stores/forum/context.ts`）取得 store 型別。舊資料的欄位備援集中到 `stores/forum/loose.ts` 的 `pickFirst`；
+      已確認後端不會回傳的備援（`ContentDto` 的 snake_case 欄位、`data` 包裝、`viewCount`、互動回應的 `is_removed` 等）刪除
+    - 順便修正：
+      - 點數紀錄頁（`pointStore`）載入失敗時原本顯示寫死的假紀錄與假餘額，改為清空並在表格顯示錯誤；排序原本以顯示用的日期字串（含「上午 / 下午」）排序，實際上沒有排序，改以時間排序
+      - 委託資訊（`entrustMeta`）讀取最佳解答的欄位名稱錯誤（`bestAnswerContentId`，後端是 `bestContentId`），一律為 null
+      - 互動按鈕連點時 `handleInteraction` 回傳 undefined，`InteractionButtons.vue` 讀取 `result.success` 會丟例外；改為回傳 null 並略過
+      - 個人頁以暱稱查詢時暱稱沒有 URL 編碼（含 `&` `#` 的暱稱查不到），改用 axios `params`
+    - `useThreadReply` 的詳細留言 / 詳細回文兩段幾乎相同的草稿流程合併；`useForumPost` 的 modal z-index 調整集中成一個函式
+    - 刪除沒有使用的 `normalizers.extractUserInteractions`、任務大廳委託的 `maxParticipants`（後端沒有此欄位）。
+      已知但未修改：委託的「參與人數」固定為 0（後端沒有提供）；註冊表單的生日不會儲存（後端 `RegisterAsync` 沒有生日參數）
+
+59. 前端 TypeScript 第三階段（元件逐模組轉換，第一批）：
+    - `incode.Vue/src/utils/**` 與 `router/index.ts` 改為 TS。HTML 跳脫原本有三份（`pointShopUtils`、論壇 `contentHtml`、`safeChatHtml`），合併為 `utils/html.ts` 的 `escapeHtml`；
+      刪除 `contentBody` 中沒有呼叫端的 `calculateReplyStats`、`formatTimeAgo`、`appendUrls`、`calculateDisplayPages`，以及路由檔中被註解掉的舊 `createRouter`。路由 `meta.requiresAuth` 有型別
+    - 點數商城的 10 個元件與 3 個頁面改為 `<script setup lang="ts">`：props / emits 改用型別宣告，商品篩選條件的型別 `ProductFilters` / `FilterOption` 放 `types/pointShop.ts`。
+      修改寄送資料送出的欄位名稱改為 camelCase（原本是 PascalCase，後端不分大小寫，行為不變）；商品詳情在商品還沒載入時按「加入購物車」不再送出 undefined
+    - 以 Playwright 攔截 API 實測：商品列表、有庫存篩選、商品詳情加入購物車、結帳頁、訂單列表、展開訂單與修改寄送資料（送出內容正確）都正常，沒有 JS 錯誤
 
 ## 全專案檢查結果（2026-11）
 

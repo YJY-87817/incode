@@ -29,7 +29,7 @@ import "bootstrap-icons/font/bootstrap-icons.css";
 
 import materialKit from "@/material-kit";
 import axios from "axios";
-import { installAuthInterceptor } from "@/api/authInterceptor.js";
+import { installAuthInterceptor } from "@/api/authInterceptor";
 axios.defaults.withCredentials = true;
 axios.defaults.baseURL = import.meta.env.VITE_API_BASE_URL;
 

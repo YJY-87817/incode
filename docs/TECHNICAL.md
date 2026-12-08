@@ -143,7 +143,7 @@ ApiController / Controller  →  Service (介面)  →  incodedatabaseContext (E
 ### 3.4 其他安全慣例
 
 - **圖片上傳**：先經 `ImageFileValidator.Validate()`（僅 jpg / png / gif / webp，副檔名與檔頭比對）；刪檔時檔名以資料庫為準並 `Path.GetFileName()`，不用表單傳入的路徑。
-- **XSS**：Razor 不對會員 / AI 內容用 `@Html.Raw`，必要時先經 DOMPurify；前端 `v-html` 前一律過濾（論壇 `utils/sanitizeHtml.js`、聊天 `toSafeHtml`）。
+- **XSS**：Razor 不對會員 / AI 內容用 `@Html.Raw`，必要時先經 DOMPurify；前端 `v-html` 前一律過濾（論壇 `utils/sanitizeHtml.ts`、聊天 `toSafeHtml`）。
 - **金額 / 價格**：一律以資料庫為準由後端計算；前端可輸入的金額 / 數量在 DTO 加 `[Range]`。
 - **機密設定**：API 金鑰放 user-secrets 或環境變數，`appsettings*.json` 保持空字串。
 
@@ -273,7 +273,7 @@ RechargeResult.vue    GET api/PointRechargeApi/order/{orderNo}   輪詢約 20 �
 | 最佳解答 / 打賞 | `POST ContentInteractionApi/best-answer`、`POST ContentApi/{id}/tip` |
 | 分類 | `GET CategoryApi`、`POST CategoryApi`（需登入，會員可新增） |
 
-前端對應：`ForumView.vue` → `TopicListView.vue`（列表）、`ThreadPost.vue`（討論串）、`TiptapEditor.vue`（Tiptap 3 編輯器）、`forumStore.js`（狀態）。內容以 `HtmlIframe` 顯示，並經 `utils/sanitizeHtml.js` 過濾。
+前端對應：`ForumView.vue` → `TopicListView.vue`（列表）、`ThreadPost.vue`（討論串）、`TiptapEditor.vue`（Tiptap 3 編輯器）、`forumStore.ts`（狀態，actions 在 `stores/forum/actions/`）。內容以 `HtmlIframe` 顯示，並經 `utils/sanitizeHtml.ts` 過濾。
 
 ### 6.3 點數商城（`Services/PointShop/`）
 
@@ -285,7 +285,7 @@ RechargeResult.vue    GET api/PointRechargeApi/order/{orderNo}   輪詢約 20 �
   - 庫存以 `ExecuteUpdateAsync` 原子更新（`WHERE Stock >= 數量`），商品讀取用 `AsNoTracking`，不要改 tracked 實體的 `Stock`
   - 明細同商品合併、數量必須 > 0、新加入的商品必須上架中；修改訂單補扣 / 退點、取消退點退庫存
   - 狀態使用 `Constants/OrderStatus.cs`（待處理、已出貨、已完成、已取消、其他）；已取消不可改回
-- 前端：`views/pointshop/`（商品 / 訂單 / 結帳）、`stores/pointshop/cartStore.js`（購物車，persist）、`utils/pointShopSwal.js`、`utils/pointShopUtils.js`。
+- 前端：`views/pointshop/`（商品 / 訂單 / 結帳）、`stores/pointshop/cartStore.ts`（購物車，persist）、`utils/pointShopSwal.ts`、`utils/pointShopUtils.ts`。
 
 ### 6.4 客服聊天（`Services/Chat/`、`Hubs/ChatHub.cs`）
 
@@ -336,8 +336,9 @@ Razor MVC，只有管理員可進入。主要頁面：會員（`Member`）、論
 ```
 src/
 ├── main.js / App.vue         進入點；App 掛載時呼叫 authStore.checkAuth()
-├── router/index.js           路由（除首頁外全部 () => import() 延遲載入；requiresAuth 守衛）
-├── api/                      request.js (apiClient)、pointClient.js、authInterceptor.js、各模組 API
+├── router/index.ts           路由（除首頁外全部 () => import() 延遲載入；requiresAuth 守衛）
+├── api/                      request.ts (apiClient)、pointClient.ts、authInterceptor.ts、各模組 API（TypeScript）
+├── types/                    後端 API 回應 / 請求的型別（對照後端 Dtos/）
 ├── stores/                   Pinia：chatStore、forumStore、point/*、pointshop/cartStore、users/auth|user
 ├── views/                    路由頁面（依模組分資料夾）
 ├── components/               layout / common / chat / contents / point / pointshop / users
@@ -363,7 +364,7 @@ src/
 
 - 後端網址一律讀環境變數：`VITE_API_BASE_URL`（REST，如 `https://localhost:7190/api`）與 `VITE_BASE_URL`（靜態檔 `/img`、`/contents`、SignalR `/chatHub`、點數模組路徑自帶 `/api`）。正式環境用 `.env.production` 覆寫。
 - 三個 axios 實例（全域 `axios`、`apiClient`、`pointClient`）都必須 `withCredentials: true`，並安裝 `authInterceptor`：已登入狀態收到 401 → 清除登入狀態、提示並導向登入頁（`?redirect=` 回原頁）；未登入時 `apiClient` / `pointClient` 只把錯誤交給呼叫端（論壇訪客的背景查詢會 401，不能把訪客踢走）。新增 axios 實例時要自行 `installAuthInterceptor()`。
-- 登入狀態：`stores/users/auth.js`；元件中用 `computed(() => authStore.isAuthenticated)`，不要存成常數（會失去響應式）。
+- 登入狀態：`stores/users/auth.ts`；元件中用 `computed(() => authStore.isAuthenticated)`，不要存成常數（會失去響應式）。
 
 ### 7.4 前端注意事項
 

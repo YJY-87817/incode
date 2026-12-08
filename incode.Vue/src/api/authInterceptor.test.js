@@ -4,10 +4,10 @@ const authStore = { isAuthenticated: true, user: { id: 1 } };
 const router = { currentRoute: { value: { name: "Home", fullPath: "/p" } }, push: vi.fn() };
 
 vi.mock("sweetalert2", () => ({ default: { fire: vi.fn() } }));
-vi.mock("@/stores/users/auth.js", () => ({ useAuthStore: () => authStore }));
+vi.mock("@/stores/users/auth", () => ({ useAuthStore: () => authStore }));
 vi.mock("@/router", () => ({ default: router }));
 
-import { installAuthInterceptor } from "./authInterceptor.js";
+import { installAuthInterceptor } from "./authInterceptor";
 
 function setup(opts) {
   let onError;

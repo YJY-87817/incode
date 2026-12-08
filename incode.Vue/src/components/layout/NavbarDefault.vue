@@ -4,10 +4,6 @@ import { ref, computed, watch } from "vue";
 import { useWindowsWidth } from "@/composables/useWindowsWidth";
 import { useCartStore } from "@/stores/pointshop/cartStore";
 import { useAuthStore } from "@/stores/users/auth";
-import ArrDark from "@/assets/img/down-arrow-dark.svg";
-import DownArrWhite from "@/assets/img/down-arrow-white.svg";
-import axio from "axios";
-import mysweet from "sweetalert2";
 
 // 取得購物車狀態
 const CartNow = useCartStore();
@@ -98,17 +94,6 @@ const props = defineProps({
     default: false,
   },
 });
-
-// set arrow  color
-function getArrowColor() {
-  if (props.transparent && textDark.value) {
-    return ArrDark;
-  } else if (props.transparent) {
-    return DownArrWhite;
-  } else {
-    return ArrDark;
-  }
-}
 
 // set text color
 const getTextColor = () => {

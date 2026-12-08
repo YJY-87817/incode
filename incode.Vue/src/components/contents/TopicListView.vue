@@ -9,13 +9,13 @@ import { computed, provide } from "vue";
 import ThreadDetailView from "@/components/contents/ThreadDetailView.vue";
 import TopicList from "@/components/contents/TopicList.vue";
 import ForumPaginationCard from "@/components/contents/ForumPaginationCard.vue";
-import { useForumStore } from "@/stores/forumStore.js";
-import { useForumNavigation } from "@/composables/useForumNavigation.js";
-import { useForumInteractionSync } from "@/composables/useForumInteractionSync.js";
+import { useForumStore } from "@/stores/forumStore";
+import { useForumNavigation } from "@/composables/useForumNavigation";
+import { useForumInteractionSync } from "@/composables/useForumInteractionSync";
 import {
   TOPIC_LIST_LAYOUT_KEY,
   useTopicListLayout,
-} from "@/composables/useTopicListLayout.js";
+} from "@/composables/useTopicListLayout";
 
 const forumStore = useForumStore();
 const { goToPage } = useForumNavigation();

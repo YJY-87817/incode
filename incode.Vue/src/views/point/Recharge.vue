@@ -3,7 +3,7 @@ import { ref, computed } from "vue";
 import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
 import axios from "axios";
 import Swal from "sweetalert2";
-import { RECHARGE_ORDER_KEY } from "@/utils/rechargeOrder.js";
+import { RECHARGE_ORDER_KEY } from "@/utils/rechargeOrder";
 
 // 後端一律以「金額 × 10」給點（無贈點），方案的點數由金額計算，與實際入帳一致
 const exchangeRate = 10;
