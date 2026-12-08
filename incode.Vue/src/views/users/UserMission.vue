@@ -1,9 +1,5 @@
 <script setup>
 import { ref, computed } from "vue";
-import { useUserStore } from "@/stores/users/user.js";
-import { storeToRefs } from "pinia";
-const userStore = useUserStore();
-const { userProfile } = storeToRefs(userStore);
 
 // 搜尋關鍵字
 const searchQuery = ref("");

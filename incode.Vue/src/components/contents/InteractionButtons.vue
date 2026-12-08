@@ -41,26 +41,6 @@ const props = defineProps({
     type: Number,
     default: 0,
   },
-  enableBestAnswer: {
-    type: Boolean,
-    default: false,
-  },
-  entrustMissionId: {
-    type: Number,
-    default: null,
-  },
-  missionOwnerUserId: {
-    type: Number,
-    default: null,
-  },
-  bestAnswerContentId: {
-    type: Number,
-    default: null,
-  },
-  rewardPoints: {
-    type: Number,
-    default: 0,
-  },
 });
 
 const authStore = useAuthStore();

@@ -32,7 +32,6 @@
       // 使用 Promise.all 等待所有文章內容都下載完
       const processedItems = await Promise.all(
         listData.map(async (post) => {
-          let rawHtml = "";
           let extractedImg = null;
           let displayText = "載入中...";
           let bodyPath = post.body;
@@ -41,12 +40,13 @@
             "https://cdn.vuetifyjs.com/images/cards/forest.jpg";
 
           if (bodyPath && bodyPath.toLowerCase().endsWith(".html")) {
+            let targetUrl = "";
             try {
               const cleanPath = bodyPath.startsWith("/")
                 ? bodyPath.substring(1)
                 : bodyPath;
 
-              const targetUrl = `${STATIC_BASE_URL}/${cleanPath}`;
+              targetUrl = `${STATIC_BASE_URL}/${cleanPath}`;
 
               console.log("嘗試下載:", targetUrl);
 
@@ -119,7 +119,7 @@
       </v-col>
     </v-row>
     <v-row v-else>
-      <v-col v-for="(item, index) in items" :key="item.id" cols="12" sm="6" md="4">
+      <v-col v-for="item in items" :key="item.id" cols="12" sm="6" md="4">
         <v-card class="h-100 d-flex flex-column rounded-lg" border flat hover elevation="0">
           <v-img :src="item.img" height="200" cover class="rounded-t-lg align-end"
             gradient="to bottom, rgba(0,0,0,0) 60%, rgba(0,0,0,0.6) 100%">

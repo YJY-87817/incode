@@ -90,7 +90,7 @@ const routes = [
   },
   {
     path: "/register",
-    redirect: (to) => {
+    redirect: () => {
       return { path: "/auth", query: { tab: "register" } };
     },
   },

@@ -1081,7 +1081,7 @@ function handleEditContent(contentId) {
 /**
  * 處理刪除內容
  */
-async function handleDeleteContent(contentId) {
+async function handleDeleteContent() {
   // 刪除成功後重新載入數據
   // fetchTopics 會更新分類統計
   await forumStore.fetchTopics();

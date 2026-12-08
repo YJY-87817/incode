@@ -17,7 +17,7 @@ const extractFirstImage = (htmlContent) => {
 
   // 如果是相對路徑 (例如 /img/a.jpg)，補上後端網址
   if (src && !src.startsWith("http")) {
-    const cleanPath = src.replace(/^[\.\/]+/, "");
+    const cleanPath = src.replace(/^[./]+/, "");
     return `${STATIC_BASE_URL}/${cleanPath}`;
   }
   return src;

@@ -46,9 +46,9 @@ export const parseBodyContent = (body) => {
   // 正則：完整的 http/https 圖片 URL
   // 支援的格式：.png, .jpe?g, .gif, .webp, .bmp
   const absolutePattern =
-    /https?:\/\/[^\s()\[\]]+\.(?:png|jpe?g|gif|webp|bmp)/gi;
+    /https?:\/\/[^\s()[\]]+\.(?:png|jpe?g|gif|webp|bmp)/gi;
   const rootRelativePattern =
-    /(?:^|\s)(\/[^\s()\[\]]+\.(?:png|jpe?g|gif|webp|bmp))/gi;
+    /(?:^|\s)(\/[^\s()[\]]+\.(?:png|jpe?g|gif|webp|bmp))/gi;
 
   const absoluteMatches = raw.match(absolutePattern) || [];
   const rootMatches = Array.from(raw.matchAll(rootRelativePattern)).map(

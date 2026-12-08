@@ -7,8 +7,7 @@ import { useForumPost } from "@/composables/useForumPost";
 import Swal from "sweetalert2";
 
 const forumStore = useForumStore();
-const { getModeTitle, validatePost, publishPost, hasDraftContent } =
-  useForumPost();
+const { getModeTitle, publishPost, hasDraftContent } = useForumPost();
 
 const modalMode = computed(() => forumStore.newTopic?.mode || "post");
 const isPostMode = computed(() => modalMode.value === "post");
@@ -386,7 +385,7 @@ watch(
 
 watch(
   () => newTopicState.categoryId,
-  (value) => {
+  () => {
     selectedSubCategoryId.value = null;
     subCategorySearch.value = "";
   },
