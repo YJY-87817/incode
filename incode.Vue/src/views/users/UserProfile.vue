@@ -4,14 +4,13 @@
   import { useUserStore } from "@/stores/users/user";
   import { useAuthStore } from "@/stores/users/auth";
   import { storeToRefs } from "pinia";
-  import axios from "axios";
   import Swal from "sweetalert2";
   import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
   import DefaultFooter from "@/components/layout/FooterCentered.vue";
   import FollowListDialog from "@/components/users/FollowListDialog.vue";
   import UserProfileCard from "@/components/users/UserProfileCard.vue";
   import { buildPostCard, type PostCard } from "@/utils/postPreview";
-  import type { ContentListResponse } from "@/types/contents";
+  import contentApi from "@/api/contentApi";
   import type { FollowTab } from "@/types/users";
 
   const authStore = useAuthStore();
@@ -68,18 +67,43 @@
   };
 
   // --- 文章列表邏輯 ---
-  // 注意：取的是全站最新一頁的主題再依作者過濾，只會顯示剛好在這一頁裡的文章（後端沒有依作者查詢的公開 API）
-  const fetchUserPosts = async (userId: number) => {
-    isPostsLoading.value = true;
+  const POSTS_PAGE_SIZE = 12;
+  const postsPage = ref(0);
+  const postsTotalPages = ref(0);
+  const isLoadingMorePosts = ref(false);
+  const hasMorePosts = computed(() => postsPage.value < postsTotalPages.value);
+  // 換人時遞增，較慢的舊回應不會蓋掉新的
+  let postsRequestSeq = 0;
+
+  // 第 1 頁重新載入；之後每次多載入一頁（每篇要下載內文取圖與摘要，所以不一次全抓）
+  const fetchUserPosts = async (userId: number, page = 1) => {
+    const seq = page === 1 ? ++postsRequestSeq : postsRequestSeq;
+    if (page === 1) {
+      isPostsLoading.value = true;
+      postsItems.value = [];
+    } else {
+      isLoadingMorePosts.value = true;
+    }
     try {
-      const { data } = await axios.get<ContentListResponse>("/ContentApi");
-      const own = (data.items || []).filter((post) => post.userId === userId);
-      postsItems.value = await Promise.all(own.map((post) => buildPostCard(post)));
+      const data = await contentApi.getUserPosts(userId, { page, pageSize: POSTS_PAGE_SIZE });
+      const cards = await Promise.all(data.items.map((post) => buildPostCard(post)));
+      if (seq !== postsRequestSeq) return;
+      postsItems.value = page === 1 ? cards : [...postsItems.value, ...cards];
+      postsPage.value = page;
+      postsTotalPages.value = data.totalPages;
     } catch (error) {
       console.error("列表取得失敗:", error);
     } finally {
-      isPostsLoading.value = false;
+      if (seq === postsRequestSeq) {
+        isPostsLoading.value = false;
+        isLoadingMorePosts.value = false;
+      }
     }
+  };
+
+  const loadMorePosts = () => {
+    if (!userProfile.value.id || isLoadingMorePosts.value || !hasMorePosts.value) return;
+    fetchUserPosts(userProfile.value.id, postsPage.value + 1);
   };
 
   // --- 初始化載入資料 ---
@@ -167,6 +191,12 @@
           </v-card>
         </v-col>
       </v-row>
+
+      <div v-if="hasMorePosts && !isPostsLoading" class="text-center mt-6">
+        <v-btn variant="outlined" color="brand-dark" rounded="pill" :loading="isLoadingMorePosts" @click="loadMorePosts">
+          載入更多文章
+        </v-btn>
+      </div>
     </div>
   </div>
 
