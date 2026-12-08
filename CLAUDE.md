@@ -663,6 +663,19 @@ incode/
     - 選最佳解答成功的回應是 `data.bestContentId` / `bestUserId`（型別 `SelectBestAnswerData`），`InteractionButtons.vue` 讀的 `rewardedUserId` 不存在，
       目前沒有元件使用該值，暫不修改
 
+58. 前端 TypeScript 第二階段：`incode.Vue/src/stores/**` 與 `src/composables/**` 全部改為 TS（新增 `types/users.ts`、`types/point.ts`）：
+    - 論壇 store：state 的型別與初始值移到 `stores/forum/state.ts`（欄位與初始值不變，`forumStore` 的 persist 資料相容，snapshot 測試相同）；
+      actions 以 `this: ForumStoreContext`（`stores/forum/context.ts`）取得 store 型別。舊資料的欄位備援集中到 `stores/forum/loose.ts` 的 `pickFirst`；
+      已確認後端不會回傳的備援（`ContentDto` 的 snake_case 欄位、`data` 包裝、`viewCount`、互動回應的 `is_removed` 等）刪除
+    - 順便修正：
+      - 點數紀錄頁（`pointStore`）載入失敗時原本顯示寫死的假紀錄與假餘額，改為清空並在表格顯示錯誤；排序原本以顯示用的日期字串（含「上午 / 下午」）排序，實際上沒有排序，改以時間排序
+      - 委託資訊（`entrustMeta`）讀取最佳解答的欄位名稱錯誤（`bestAnswerContentId`，後端是 `bestContentId`），一律為 null
+      - 互動按鈕連點時 `handleInteraction` 回傳 undefined，`InteractionButtons.vue` 讀取 `result.success` 會丟例外；改為回傳 null 並略過
+      - 個人頁以暱稱查詢時暱稱沒有 URL 編碼（含 `&` `#` 的暱稱查不到），改用 axios `params`
+    - `useThreadReply` 的詳細留言 / 詳細回文兩段幾乎相同的草稿流程合併；`useForumPost` 的 modal z-index 調整集中成一個函式
+    - 刪除沒有使用的 `normalizers.extractUserInteractions`、任務大廳委託的 `maxParticipants`（後端沒有此欄位）。
+      已知但未修改：委託的「參與人數」固定為 0（後端沒有提供）；註冊表單的生日不會儲存（後端 `RegisterAsync` 沒有生日參數）
+
 ## 全專案檢查結果（2026-11）
 
 點數商城以外的前後端模組已全部檢查過。🔴 1～5、6（金鑰已撤銷）、7～25 已修正（見修正紀錄 6～9、12～29、38）。

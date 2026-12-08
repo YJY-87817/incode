@@ -12,12 +12,12 @@ import InteractionButtons from "@/components/contents/InteractionButtons.vue";
 import ForumPaginationCard from "@/components/contents/ForumPaginationCard.vue";
 import HtmlIframe from "@/components/common/HtmlIframe.vue";
 import UserPreview from "@/components/users/UserPreview.vue";
-import { CONTENT_TYPES, useForumStore } from "@/stores/forumStore.js";
-import { useForumNavigation } from "@/composables/useForumNavigation.js";
-import { useTopicInteractionHandlers } from "@/composables/useTopicInteractionHandlers.js";
-import { useBestAnswer } from "@/composables/useBestAnswer.js";
-import { useThreadReply } from "@/composables/useThreadReply.js";
-import { useThreadPagination } from "@/composables/useThreadPagination.js";
+import { CONTENT_TYPES, useForumStore } from "@/stores/forumStore";
+import { useForumNavigation } from "@/composables/useForumNavigation";
+import { useTopicInteractionHandlers } from "@/composables/useTopicInteractionHandlers";
+import { useBestAnswer } from "@/composables/useBestAnswer";
+import { useThreadReply } from "@/composables/useThreadReply";
+import { useThreadPagination } from "@/composables/useThreadPagination";
 import { formatDate } from "@/utils/contentBody.js";
 import { getAvatarUrl } from "@/utils/avatar.js";
 

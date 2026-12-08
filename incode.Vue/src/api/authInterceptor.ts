@@ -1,6 +1,6 @@
 import Swal from "sweetalert2";
 import type { AxiosError, AxiosInstance } from "axios";
-import { useAuthStore } from "@/stores/users/auth.js";
+import { useAuthStore } from "@/stores/users/auth";
 
 /** 只需要 interceptors，測試可以傳入假的物件 */
 type InterceptableInstance = Pick<AxiosInstance, "interceptors">;

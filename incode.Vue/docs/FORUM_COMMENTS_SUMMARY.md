@@ -23,9 +23,9 @@
 - **L124-143**: 【主要信息流轉點】路由參數改變監聽
   - 清晰說明點擊主題 → router.push() → forumStore.openThread() 的完整流程
 
-### 2. **forumStore.js** - 複雜數據轉換與緩存層
+### 2. **forumStore.ts** - 複雜數據轉換與緩存層
 
-檔案：[src/stores/forumStore.js](../src/stores/forumStore.js)
+檔案：[src/stores/forumStore.ts](../src/stores/forumStore.ts)
 
 #### 數據轉換函數（信息流跳轉）
 

@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { BEST_ANSWER_CACHE_KEY } from "@/stores/forum/caches.js";
+import { BEST_ANSWER_CACHE_KEY } from "@/stores/forum/caches";
 import {
   clearCachedBestAnswerContentId,
   getCachedBestAnswerContentId,
   setCachedBestAnswerContentId,
   toBestAnswerCacheKey,
-} from "@/stores/forum/bestAnswerCache.js";
+} from "@/stores/forum/bestAnswerCache";
 
 beforeEach(() => {
   window.localStorage.clear();

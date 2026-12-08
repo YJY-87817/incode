@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
-import { CONTENT_TYPES, useForumStore } from "@/stores/forumStore.js";
+import { CONTENT_TYPES, useForumStore } from "@/stores/forumStore";
 
 describe("forumStore 結構", () => {
   beforeEach(() => {

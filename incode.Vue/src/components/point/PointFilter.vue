@@ -1,5 +1,5 @@
 <script setup>
-import { usePointStore } from "@/stores/point/pointStore.js";
+import { usePointStore } from "@/stores/point/pointStore";
 const store = usePointStore();
 
 const mainColor = "var(--incode-dark)";

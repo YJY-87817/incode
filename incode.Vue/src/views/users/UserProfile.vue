@@ -1,8 +1,8 @@
 <script setup>
   import { ref, computed, watch } from "vue";
   import { useRoute, useRouter } from "vue-router";
-  import { useUserStore } from "@/stores/users/user.js";
-  import { useAuthStore } from "@/stores/users/auth.js";
+  import { useUserStore } from "@/stores/users/user";
+  import { useAuthStore } from "@/stores/users/auth";
   import { storeToRefs } from "pinia";
   import axios from "axios";
   import Swal from "sweetalert2";

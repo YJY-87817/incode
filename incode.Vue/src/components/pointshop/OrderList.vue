@@ -2,7 +2,7 @@
 import { ref, computed, watch } from "vue";
 import { getOrdersByUser } from "@/api/pointShopApi";
 import OrderItem from "@/components/pointshop/OrderItem.vue";
-import { useAuthStore } from "@/stores/users/auth.js";
+import { useAuthStore } from "@/stores/users/auth";
 
 const props = defineProps({
   status: {

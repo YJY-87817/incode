@@ -96,7 +96,7 @@
 <script setup>
 import { ref, watch, computed } from "vue";
 import { storeToRefs } from "pinia";
-import { useUserStore } from "@/stores/users/user.js";
+import { useUserStore } from "@/stores/users/user";
 
 const props = defineProps({
   userId: { type: [Number, String], required: true },

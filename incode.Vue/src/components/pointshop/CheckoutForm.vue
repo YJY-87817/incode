@@ -17,7 +17,7 @@ import {
   normalizePhone,
   validateShipping,
 } from "@/utils/pointShopUtils";
-import { useAuthStore } from "@/stores/users/auth.js";
+import { useAuthStore } from "@/stores/users/auth";
 
 const authStore = useAuthStore();
 // 用 computed 保持響應式，登入狀態改變 (例如 checkAuth 完成) 時才會跟著更新

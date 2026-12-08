@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, watch } from "vue";
-import { usePointStore } from "@/stores/point/pointStore.js";
+import { usePointStore } from "@/stores/point/pointStore";
 
 const store = usePointStore();
 const currentPage = ref(1);
@@ -46,6 +46,10 @@ const getBadgeClass = (category) => {
         :style="{ width: '3rem', height: '3rem', color: mainColor }"
       ></div>
       <p class="mt-3 text-muted">正在載入點數紀錄...</p>
+    </div>
+
+    <div v-else-if="store.error" class="text-center py-5">
+      <p class="mt-2 text-danger">{{ store.error }}</p>
     </div>
 
     <div v-else-if="store.filteredLogs.length === 0" class="text-center py-5">

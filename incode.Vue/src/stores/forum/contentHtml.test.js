@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPreviewHtml, escapeHtml, fetchBodyHtmlCached, isHtml } from "@/stores/forum/contentHtml.js";
+import { buildPreviewHtml, escapeHtml, fetchBodyHtmlCached, isHtml } from "@/stores/forum/contentHtml";
 
 describe("escapeHtml", () => {
   it("跳脫 HTML 特殊字元", () => {

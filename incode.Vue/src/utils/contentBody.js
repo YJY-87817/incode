@@ -38,7 +38,7 @@ export const fetchBodyHtml = async (body) => {
  * 5. 若無文字但有圖片，顯示 "(已附圖片)"
  *
  * @param {string} body - 貼文原始內容
- * @returns {Object} { textContent, imageUrls }
+ * @returns {{ textContent: string, imageUrls: string[] }}
  */
 export const parseBodyContent = (body) => {
   const raw = body || "";

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch } from "vue";
-import { useUserStore } from "@/stores/users/user.js";
-import { useAuthStore } from "@/stores/users/auth.js";
+import { useUserStore } from "@/stores/users/user";
+import { useAuthStore } from "@/stores/users/auth";
 import { storeToRefs } from "pinia";
 import axios from "axios";
 

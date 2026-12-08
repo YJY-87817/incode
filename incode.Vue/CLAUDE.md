@@ -35,7 +35,7 @@
 - **帳號安全**：會員中心（`UserIndex.vue`）卡片的「修改密碼」（`components/users/ChangePasswordDialog.vue`，Google 帳號不顯示；
   錯誤訊息顯示在對話框內，SweetAlert 會被 `v-dialog` 的遮罩蓋住）與 Email 未驗證提示（重寄驗證信）；驗證信連結為 `/verify-email`（`VerifyEmailView.vue`）。
   `userProfile.emailVerified` / `isGoogleAccount` 只有看自己時才有值
-- 登入狀態：`src/stores/users/auth.js`（`App.vue` 掛載時呼叫 `checkAuth()`）。
+- 登入狀態：`src/stores/users/auth.ts`（`App.vue` 掛載時呼叫 `checkAuth()`）。
   元件中請用 `computed(() => authStore.isAuthenticated)`，**不要**存成常數（會失去響應式）
 
 ## 目錄
@@ -53,11 +53,11 @@ src/
 │   ├── authInterceptor.ts  所有 axios 共用的 401 處理
 │   ├── pointClient.ts      點數模組用的 axios (baseURL = VITE_BASE_URL，呼叫路徑自帶 /api)
 │   └── contentApi.ts / contentInteractionApi.ts / imageApi.ts / movieApi.ts / pointShopApi.ts
-├── types/                  API 型別：api.ts（ResultDto<T>、PagedResult<T>）、contents / movies / pointShop（對照後端 Dtos/）
-├── stores/                 Pinia
-│   ├── chatStore.js / forumStore.js   forumStore 只放 state / getters，actions 與輔助函式在 forum/
-│   ├── forum/              論壇 store 的輔助模組（caches 快取 Map、topicQuery、bestAnswerCache、contentHtml、avatars、normalizers、entrustMeta、constants）
-│   │   └── actions/        依功能分組的 actions（category / topic / thread / compose / interaction / ui），在 forumStore.js 以 `...xxxActions` 展開
+├── types/                  API 型別：api.ts（ResultDto<T>、PagedResult<T>）、contents / movies / point / pointShop / users（對照後端 Dtos/）
+├── stores/                 Pinia（全部為 TS）
+│   ├── chatStore.ts / forumStore.ts   forumStore 只放 getters，state 在 forum/state.ts，actions 與輔助函式在 forum/
+│   ├── forum/              論壇 store 的輔助模組（state 型別與初始值、context（actions 的 this 型別）、caches 快取 Map、topicQuery、bestAnswerCache、contentHtml、avatars、normalizers、entrustMeta、constants、loose）
+│   │   └── actions/        依功能分組的 actions（category / topic / thread / compose / interaction / ui），在 forumStore.ts 以 `...xxxActions` 展開
 │   ├── point/              missionStore / pointStore / taskStore
 │   ├── pointshop/          cartStore (persist)
 │   └── users/              auth / user
@@ -74,7 +74,7 @@ src/
 │   ├── contents/           論壇：TopicListView（外層卡片，量測寬度）→ ThreadDetailView（詳情）/ TopicList（列表）；其餘為 ThreadPost、InteractionButtons、NewTopicModal 等
 │   ├── point/  users/
 │   └── pointshop/          Cart (全站購物車側欄，掛在 App.vue) 與商城元件
-├── composables/            useForumPost / useLoginGuardAlert / useWindowsWidth / useAddToCart / useDesktopExpand；
+├── composables/            （全部為 TS）useForumPost / useLoginGuardAlert / useWindowsWidth / useAddToCart / useDesktopExpand；
 │                           論壇列表與詳情：useForumNavigation / useTopicListLayout / useTopicSort / useTopicInteractionHandlers /
 │                           useForumInteractionSync / useThreadReply / useThreadPagination / useBestAnswer
 ├── utils/                  contentBody / sanitizeHtml / pointShopUtils / pointShopSwal / avatar / pagination
@@ -88,10 +88,10 @@ src/
 | `views/pointshop/` | `ProductView`（商品列表 / 詳情的父頁）、`OrderView`、`CheckoutView` |
 | `components/pointshop/` | `Cart`、`ProductGrid`、`ProductCard`、`ProductDetail`、`FilterPanel`、`OrderList`、`OrderItem`、`FilterOrder`、`CheckoutCart`、`CheckoutForm` |
 | `api/pointShopApi.ts` | API 呼叫（型別在 `types/pointShop.ts`） |
-| `stores/pointshop/cartStore.js` | 購物車 (persist)；`addToCart` / `updateQuantity` 不超過庫存；`syncWithProducts` 以最新商品資料同步 |
+| `stores/pointshop/cartStore.ts` | 購物車 (persist)；`addToCart` / `updateQuantity` 不超過庫存；`syncWithProducts` 以最新商品資料同步 |
 | `utils/pointShopSwal.js` | SweetAlert 共用設定與 `alertSuccess` / `alertError` / `alertWarning` / `confirmDialog` |
 | `utils/pointShopUtils.js` | `productImageUrl`、`ORDER_STATUS`、`validateShipping`、日期格式、`ensureOk` / `errorText` / `isBusinessError` |
-| `composables/useAddToCart.js`、`useDesktopExpand.js` | 加入購物車 + 提示、篩選面板桌面版預設展開 |
+| `composables/useAddToCart.ts`、`useDesktopExpand.ts` | 加入購物車 + 提示、篩選面板桌面版預設展開 |
 | `assets/css/pointshop.css` | `.btn-custom-primary` 與篩選面板共用樣式（由商城頁面與 Cart 匯入） |
 
 ### 慣例
@@ -114,8 +114,12 @@ src/
 - **TypeScript（逐步導入中）**：`tsconfig.json`（`@vue/tsconfig` + `allowJs`），`npm run typecheck`（`vue-tsc --noEmit`，CI 會執行）。
   只檢查 `.ts` 與 `<script setup lang="ts">` 的 `.vue`（strict），`.js` 與 JS 的 `.vue` 不檢查（`checkJs: false`），兩者可以互相 import。
   **新檔案用 TS 寫**；修改既有元件時可以順手改成 `lang="ts"`，不要一次大量轉換。ESLint 對 `.ts` 另外套用 `typescript-eslint` recommended。
-  `src/api/` 已全部改為 TS，API 型別在 `src/types/`（對照後端 `Dtos/`，後端輸出 camelCase，**不要再寫大寫開頭 / snake_case 的欄位備援**）；
-  改後端 DTO 時同步修改這裡。import TS 檔不要寫 `.js` 副檔名（`@/api/request`），Vite 只在 TS 檔內才會把 `.js` 對應到 `.ts`。
+  `src/api/`、`src/stores/`、`src/composables/` 已全部改為 TS，API 型別在 `src/types/`（對照後端 `Dtos/`，後端輸出 camelCase，**不要再寫大寫開頭 / snake_case 的欄位備援**）；
+  改後端 DTO 時同步修改這裡。import TS 檔不要寫 `.js` 副檔名（`@/api/request`、`@/stores/forumStore`），Vite 只在 TS 檔內才會把 `.js` 對應到 `.ts`。
+  - 論壇 store 的 actions 分散在 `stores/forum/actions/*.ts`，每個方法的第一個參數寫 `this: ForumStoreContext`（`stores/forum/context.ts`：state + getters + 所有 actions）並**標註回傳型別**
+    （actions 互相呼叫形成型別循環，沒有標註會變成 any）；新增 getter 時同步修改 `ForumGetters`（`forumStore.ts` 會檢查兩者一致）。
+    state 的型別與初始值在 `stores/forum/state.ts`，**forumStore 有 persist**，改 state 結構要考慮使用者 localStorage 中的舊資料
+  - `stores/forum/normalizers.ts` 等處讀取欄位名稱不固定的舊資料用 `stores/forum/loose.ts` 的 `pickFirst`（有測試涵蓋），新程式直接使用 DTO 型別
   `typescript` 固定在 6.0.x（`typescript-eslint` 支援到 6.0；TypeScript 7 是原生版，vue-tsc 尚未支援）
 - 單元測試：`npm test`（Vitest + jsdom，測試檔與原始檔同資料夾 `*.test.js` / `*.test.ts`；涵蓋 sanitizeHtml、safeChatHtml、pointShopUtils、authInterceptor），CI 會執行。`toSafeHtml` 已從 `ChatWidget.vue` 抽到 `utils/safeChatHtml.js`。曾以 Playwright（環境內建 Chromium）+ 攔截 API 回應的方式做瀏覽器冒煙測試
 

@@ -220,6 +220,8 @@ async function handleInteraction(categoryId, categoryName) {
     props.contentId,
     categoryId,
   );
+  // 同一個互動還在處理中（例如連點）時回傳 null
+  if (!result) return;
 
   if (result.success) {
     emit("interaction-success", {

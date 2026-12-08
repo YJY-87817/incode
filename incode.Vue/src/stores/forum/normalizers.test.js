@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   extractLikeCount,
   extractLikeCountFromInteractions,
-  extractUserInteractions,
   normalizeCategory,
   toInteractionCategoryId,
-} from "@/stores/forum/normalizers.js";
-import { normalizeEntrustMissionMeta } from "@/stores/forum/entrustMeta.js";
+} from "@/stores/forum/normalizers";
+import { normalizeEntrustMissionMeta } from "@/stores/forum/entrustMeta";
 
 describe("extractLikeCount", () => {
   it.each([
@@ -63,22 +62,11 @@ describe("extractLikeCountFromInteractions", () => {
   });
 });
 
-describe("toInteractionCategoryId / extractUserInteractions", () => {
+describe("toInteractionCategoryId", () => {
   it("取得互動分類 ID", () => {
     expect(toInteractionCategoryId({ interactionCategoryId: 2 })).toBe(2);
     expect(toInteractionCategoryId({ category_id: "4" })).toBe(4);
     expect(toInteractionCategoryId({ categoryId: "abc" })).toBeNull();
-  });
-
-  it("從各種回應格式取出互動清單", () => {
-    const list = [{ id: 1 }];
-    expect(extractUserInteractions(list)).toBe(list);
-    expect(extractUserInteractions({ Interactions: list })).toBe(list);
-    expect(extractUserInteractions({ interactions: list })).toBe(list);
-    expect(extractUserInteractions({ data: { Interactions: list } })).toBe(list);
-    expect(extractUserInteractions({ data: { interactions: list } })).toBe(list);
-    expect(extractUserInteractions({ data: {} })).toEqual([]);
-    expect(extractUserInteractions(null)).toEqual([]);
   });
 });
 
