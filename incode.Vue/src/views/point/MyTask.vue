@@ -4,6 +4,13 @@ import { useMissionStore, type MyMission } from "@/stores/point/missionStore";
 import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
 import FooterCentered from "@/components/layout/FooterCentered.vue";
 import Swal from "sweetalert2";
+import {
+  entrustStatusText,
+  formatMissionDate,
+  isEntrustClosedWithRefund,
+  missionDetail,
+  missionTitle,
+} from "@/utils/missionDisplay";
 
 // Store
 const missionStore = useMissionStore();
@@ -155,26 +162,9 @@ const claimReward = async (mission: MyMission) => {
   }
 };
 
-// 委託已取消，或截止後無人得獎而自動過期（兩者都已退回預扣點數）
-const isEntrustClosedWithRefund = (mission: MyMission): boolean =>
-  mission.status === "cancelled" || mission.status === "expired";
-
-// 委託狀態文字
-const entrustStatusText = (mission: MyMission): string => {
-  if (mission.status === "cancelled") return "已取消";
-  if (mission.status === "expired") return "已過期";
-  return mission.isEntrust && mission.hasBestAnswer ? "已結案" : "徵求解答中";
-};
-
 // 取消自己發起、徵求中的委託（後端會再檢查是否已有其他會員回覆）
 const canCancelEntrust = (mission: MyMission): boolean =>
   mission.isEntrust && mission.isOwner && mission.status === "open";
-
-// 標題 / 說明：平台任務與委託的欄位名稱不同
-const missionTitle = (mission: MyMission): string =>
-  mission.isEntrust ? mission.title : mission.missionName;
-const missionDetail = (mission: MyMission): string =>
-  mission.isEntrust ? mission.detail : mission.missionDetail;
 
 const isCancelling = ref(false);
 
@@ -220,8 +210,7 @@ const cancelEntrust = async (mission: MyMission) => {
   }
 };
 
-const formatDate = (date: string | null | undefined): string =>
-  date ? new Date(date).toLocaleString("zh-TW") : "---";
+const formatDate = formatMissionDate;
 
 onMounted(() => {
   missionStore.fetchMyMissions();

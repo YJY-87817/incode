@@ -4,13 +4,9 @@ interface FooterLink {
   href: string;
 }
 
+// 頁尾連結（目前沒有關於我們 / FAQ / 聯絡頁面，預設不顯示；原本是套版作者網站的連結）
 withDefaults(defineProps<{ links?: FooterLink[] }>(), {
-  // 套版（Material Kit）留下的預設連結
-  links: () => [
-    { href: "https://www.creative-tim.com/presentation", name: "About Us" },
-    { href: "https://www.creative-tim.com/presentation", name: "FAQ" },
-    { href: "https://www.creative-tim.com/presentation", name: "Contact Us" },
-  ],
+  links: () => [],
 });
 </script>
 <template>

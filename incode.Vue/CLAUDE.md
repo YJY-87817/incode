@@ -79,7 +79,7 @@ src/
 ├── composables/            （全部為 TS）useForumPost / useLoginGuardAlert / useWindowsWidth / useAddToCart / useDesktopExpand；
 │                           論壇列表與詳情：useForumNavigation / useTopicListLayout / useTopicSort / useTopicInteractionHandlers /
 │                           useForumInteractionSync / useThreadReply / useThreadPagination / useBestAnswer
-├── utils/                  （全部為 TS）contentBody / sanitizeHtml / safeChatHtml / html（escapeHtml）/ apiError / postPreview / pointShopUtils / pointShopSwal / avatar / pagination / movie / rechargeOrder
+├── utils/                  （全部為 TS）contentBody / sanitizeHtml / safeChatHtml / html（escapeHtml）/ apiError / postPreview / missionDisplay（「我的任務」的標題 / 狀態文字，MyTask 與會員中心共用）/ pointShopUtils / pointShopSwal / avatar / pagination / movie / rechargeOrder
 └── assets/                 css (含 pointshop.css) / scss (Material Kit) / js (Material Kit 外掛) / fonts / img
 ```
 

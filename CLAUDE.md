@@ -703,8 +703,8 @@ incode/
       - 會員中心修改個人資料失敗時不再提示「請按 F12 查看 Console」，改顯示後端訊息；移除送出前的 `console.log`
     - 已知但未修改（要另外處理）：
       - ~~**別人的個人頁（`/profile/:username`）只顯示全站最新一頁（10 篇）裡剛好是他寫的文章**~~（已修正，見修正紀錄 62）
-      - 會員中心「我的任務」分頁（`/userindex/usermission`，`UserMission.vue`）是寫死的假資料；`/usersettings`（`UserSettings.vue`）只有標題的空頁面
-      - 頁尾的 About Us / FAQ / Contact Us 連到套版作者（Creative Tim）的網站
+      - ~~會員中心「我的任務」分頁（`/userindex/usermission`，`UserMission.vue`）是寫死的假資料；`/usersettings`（`UserSettings.vue`）只有標題的空頁面~~（已修正，見修正紀錄 64）
+      - ~~頁尾的 About Us / FAQ / Contact Us 連到套版作者（Creative Tim）的網站~~（已修正，見修正紀錄 64）
     - 以 Playwright 攔截 API 實測：會員中心（文章、點數、未驗證提示、追蹤 / 粉絲名單切換各只載入一次）、按讚、收藏（內文下載失敗顯示「無法預覽內容」）、他人個人頁、
       文章圖片載入失敗時換成預設圖、首頁電影輪播、電影詳情與找不到的電影、404 頁、客服聊天（歷史訊息：會員輸入跳脫、AI 回覆轉 Markdown）、論壇內文 iframe（`onerror` 已移除），沒有新的 JS 錯誤
 
@@ -728,6 +728,15 @@ incode/
       測試 `UserPostsApiTests`（修正前 200）
     - 以 Playwright 攔截 API 實測：收藏 / 取消收藏、分享（剪貼簿內容為文章網址）、刪除（送出 DELETE、卡片移除；13 篇刪除 1 篇後補上第 13 篇、不再出現「載入更多」）、
       編輯（前往論壇且編輯視窗帶入標題與內文），沒有 JS 錯誤
+
+64. 會員中心的假資料與套版殘留（修正紀錄 61 列出的已知問題）：
+    - 會員中心「我的任務」分頁（`views/users/UserMission.vue`）原本是寫死的 5 筆假任務（「完成新手引導教學」等），改為與「我的任務」頁相同的資料
+      （`missionStore.fetchMyMissions`：平台任務進度 + 自己發起的委託），顯示狀態（平台任務用後端的 `displayStatus`）、接取 / 發布時間與說明，可搜尋標題與說明；
+      「查看詳情」前往 `/mytask`（領獎、取消委託在那裡）。這次進入頁面的資料載入完成前顯示轉圈（不閃過「目前沒有任務」、也不顯示登出前另一個帳號留在 store 的資料）
+    - 標題 / 說明 / 狀態文字抽成 `utils/missionDisplay.ts`，`MyTask.vue` 也改用；後端欄位為 null 的舊資料回傳空字串（搜尋不會因 `null.toLowerCase()` 失敗）
+    - `/usersettings`（`UserSettings.vue`，只有標題的空頁面，沒有任何連結指向它）刪除，舊網址導向會員中心（修改密碼、個人資料都在會員中心）
+    - 頁尾（`FooterCentered.vue`）預設的 About Us / FAQ / Contact Us 連到套版作者網站，改為預設不顯示（保留 `links` 參數）
+    - 測試：`utils/missionDisplay.test.ts`；以 Playwright 攔截 API 實測任務分頁（真實資料、搜尋、沒有符合 / 沒有任務的訊息、查看詳情）、`/usersettings` 導向、頁尾，沒有 JS 錯誤
 
 ## 全專案檢查結果（2026-11）
 
