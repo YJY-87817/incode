@@ -3,11 +3,16 @@ import { ref } from "vue";
 
 /** 聊天訊息（ChatWidget.vue 顯示用） */
 export interface ChatMessage {
-  role: string;
+  /** user：會員；ai：AI、真人客服與系統訊息 */
+  role: "user" | "ai";
+  /** 會員的訊息是純文字；其他是 HTML（顯示前經 toSafeHtml） */
   text?: string;
   time?: Date | string;
   imageUrl?: string | null;
-  [key: string]: unknown;
+  /** 真人客服的訊息 */
+  isHuman?: boolean;
+  /** 系統提示（轉接、錯誤訊息） */
+  isSystem?: boolean;
 }
 
 const SESSION_STORAGE_KEY = "chatSessionId";

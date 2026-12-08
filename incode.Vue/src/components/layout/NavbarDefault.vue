@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { ref, computed, watch } from "vue";
 import { useWindowsWidth } from "@/composables/useWindowsWidth";
@@ -72,28 +72,16 @@ const handleLogout = async () => {
   }
 };
 
-const props = defineProps({
-  transparent: {
-    type: Boolean,
-    default: false,
-  },
-  light: {
-    type: Boolean,
-    default: false,
-  },
-  dark: {
-    type: Boolean,
-    default: false,
-  },
-  sticky: {
-    type: Boolean,
-    default: false,
-  },
-  darkText: {
-    type: Boolean,
-    default: false,
-  },
-});
+const props = withDefaults(
+  defineProps<{
+    transparent?: boolean;
+    light?: boolean;
+    dark?: boolean;
+    sticky?: boolean;
+    darkText?: boolean;
+  }>(),
+  { transparent: false, light: false, dark: false, sticky: false, darkText: false },
+);
 
 // set text color
 const getTextColor = () => {
@@ -102,7 +90,7 @@ const getTextColor = () => {
 
 // set nav color on mobile && desktop
 
-let textDark = ref(props.darkText);
+const textDark = ref(props.darkText);
 const { type } = useWindowsWidth();
 
 if (type.value === "mobile") {

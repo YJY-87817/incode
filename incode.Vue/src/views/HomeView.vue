@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
 import DefaultFooter from "@/components/layout/FooterCentered.vue";
 import MovieCarousel from "@/components/movies/MovieCarousel.vue";

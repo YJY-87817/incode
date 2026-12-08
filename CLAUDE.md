@@ -691,6 +691,23 @@ incode/
       平台任務與委託改以 `isEntrust` 區分（原本看 `entrustMissionId`）；刪除後端沒有的欄位（`submittedAt`「提交作品」、`approvedAt`、`entrustMissionProgressId`、`icon`、`rewardPoints` 備援）
     - 以 Playwright 攔截 API 實測：任務大廳（平台任務、獎勵排序、委託列表與詳情抽屜）、我的任務（進行中 / 待領取、抽屜領獎、取消委託）、點數紀錄、儲值送出（綠界表單欄位與 sessionStorage 訂單編號）、儲值結果頁都正常，沒有 JS 錯誤
 
+61. 前端 TypeScript 第三階段（元件逐模組轉換，第三批：會員、電影、客服聊天、版面）：論壇（`components/contents/`、`views/contents/`）之外的元件全部改為 `<script setup lang="ts">`
+    （會員 4 個元件 + 11 個頁面、電影 3 個、`ChatWidget`、`NavbarDefault` / `FooterCentered`、`HtmlIframe`、`App`、首頁、404 頁）。論壇考慮重寫，暫不轉換。
+    - 新增 `utils/apiError.ts`（取出後端錯誤訊息 / 狀態碼，取代各頁手寫的 `error.response?.data?.message`）、`utils/postPreview.ts`
+      （我的文章 / 按讚 / 收藏 / 個人頁原本各有一份幾乎相同的「下載內文、取第一張圖與摘要」）、`types/chat.ts`；`chatStore` 的訊息型別去掉任意欄位
+    - 順便修正：
+      - 追蹤名單對話框（`FollowListDialog`）：只在第一次建立時套用父層指定的分頁，從「粉絲」關閉後再點「關注」仍停在粉絲；載入中讀取不存在的 `loading`，轉圈從不顯示；
+        父頁面與對話框各載入一次名單（重複請求）。改為每次打開切到指定分頁、對話框自己載入並顯示轉圈
+      - 登入後的 `?redirect=` 只接受站內路徑（`/` 開頭、不是 `//`）
+      - 聊天訊息時間的選項寫成 `hour1`（應為 `hour12: false`），改正後顯示 24 小時制
+      - 會員中心修改個人資料失敗時不再提示「請按 F12 查看 Console」，改顯示後端訊息；移除送出前的 `console.log`
+    - 已知但未修改（要另外處理）：
+      - **別人的個人頁（`/profile/:username`）只顯示全站最新一頁（10 篇）裡剛好是他寫的文章**：前端取 `GET api/ContentApi` 第 1 頁再依作者過濾，後端沒有依作者查詢的公開 API
+      - 會員中心「我的任務」分頁（`/userindex/usermission`，`UserMission.vue`）是寫死的假資料；`/usersettings`（`UserSettings.vue`）只有標題的空頁面
+      - 頁尾的 About Us / FAQ / Contact Us 連到套版作者（Creative Tim）的網站
+    - 以 Playwright 攔截 API 實測：會員中心（文章、點數、未驗證提示、追蹤 / 粉絲名單切換各只載入一次）、按讚、收藏（內文下載失敗顯示「無法預覽內容」）、他人個人頁、
+      文章圖片載入失敗時換成預設圖、首頁電影輪播、電影詳情與找不到的電影、404 頁、客服聊天（歷史訊息：會員輸入跳脫、AI 回覆轉 Markdown）、論壇內文 iframe（`onerror` 已移除），沒有新的 JS 錯誤
+
 ## 全專案檢查結果（2026-11）
 
 點數商城以外的前後端模組已全部檢查過。🔴 1～5、6（金鑰已撤銷）、7～25 已修正（見修正紀錄 6～9、12～29、38）。

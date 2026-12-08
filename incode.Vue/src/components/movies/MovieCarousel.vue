@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { getRecentMovies } from "@/api/movieApi";
 import {
@@ -8,17 +8,19 @@ import {
   tmdbImage,
 } from "@/utils/movie";
 import TmdbAttribution from "@/components/movies/TmdbAttribution.vue";
+import type { MovieSummary } from "@/types/movies";
 
-const movies = ref([]);
+const movies = ref<MovieSummary[]>([]);
 const loading = ref(true);
 const paused = ref(false);
-const scroller = ref(null);
+// v-slide-group 元件實例（取它的根元素找捲動容器）
+const scroller = ref<{ $el?: HTMLElement } | null>(null);
 
 const visible = computed(() => loading.value || movies.value.length > 0);
 const today = taipeiToday();
 
 const AUTO_SCROLL_MS = 4000;
-let timer = null;
+let timer: number | undefined;
 let reducedMotion = false;
 // 觸控 / 滾輪操作後暫停一段時間（手機沒有 mouseenter，不暫停會在使用者滑動時跳走）
 const INTERACTION_PAUSE_MS = 8000;
@@ -43,7 +45,7 @@ const load = async () => {
 const next = () => {
   if (paused.value || Date.now() < pausedUntil) return;
   if (document.hidden || movies.value.length < 2) return;
-  const container = scroller.value?.$el?.querySelector(
+  const container = scroller.value?.$el?.querySelector<HTMLElement>(
     ".v-slide-group__container",
   );
   if (!container) return;
