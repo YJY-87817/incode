@@ -580,7 +580,7 @@ namespace incode.MVC.Services.Contents
       return true;
     }
 
-    public async Task<object> GetUserContents(int userId, IEnumerable<int>? types, int page, int pageSize)
+    public async Task<object> GetUserContents(int userId, IEnumerable<int>? types, int page, int pageSize, int? viewerId = null)
     {
       (page, pageSize) = Paging.Normalize(page, pageSize, defaultPageSize: 10);
 
@@ -630,6 +630,16 @@ namespace incode.MVC.Services.Contents
           Ishidden = c.IsActive == 2 ? true : false
         })
         .ToListAsync();
+
+      if (viewerId > 0 && items.Count > 0)
+      {
+        var interactionLookup = await _contentInteractionService.GetUserInteractionLookupAsync(items.Select(item => item.ContentId), viewerId);
+        foreach (var item in items)
+        {
+          interactionLookup.TryGetValue(item.ContentId, out var categories);
+          item.MyInteractions = BuildMyInteractions(categories);
+        }
+      }
 
       return new
       {

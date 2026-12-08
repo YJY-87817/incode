@@ -11,6 +11,11 @@
   import UserProfileCard from "@/components/users/UserProfileCard.vue";
   import { buildPostCard, type PostCard } from "@/utils/postPreview";
   import contentApi from "@/api/contentApi";
+  import contentInteractionApi from "@/api/contentInteractionApi";
+  import { useForumStore } from "@/stores/forumStore";
+  import { useLoginGuardAlert } from "@/composables/useLoginGuardAlert";
+  import { fetchBodyHtml } from "@/utils/contentBody";
+  import { apiErrorMessage } from "@/utils/apiError";
   import type { FollowTab } from "@/types/users";
 
   const authStore = useAuthStore();
@@ -22,7 +27,13 @@
 
   const showFollowDialog = ref(false);
   const followDialogTab = ref<FollowTab>("following");
-  const postsItems = ref<PostCard[]>([]);
+  // 文章卡片 + 卡片按鈕需要的資料（編輯：內文路徑與分類；收藏：登入者目前是否已收藏）
+  interface ProfilePostCard extends PostCard {
+    body: string | null;
+    categoryId: number | null;
+    bookmarked: boolean;
+  }
+  const postsItems = ref<ProfilePostCard[]>([]);
   const isPostsLoading = ref(false);
 
   // --- 判斷權限與按鈕狀態 ---
@@ -86,7 +97,14 @@
     }
     try {
       const data = await contentApi.getUserPosts(userId, { page, pageSize: POSTS_PAGE_SIZE });
-      const cards = await Promise.all(data.items.map((post) => buildPostCard(post)));
+      const cards = await Promise.all(
+        data.items.map(async (post): Promise<ProfilePostCard> => ({
+          ...(await buildPostCard(post)),
+          body: post.body,
+          categoryId: post.categoryId,
+          bookmarked: post.myInteractions?.bookmark ?? false,
+        })),
+      );
       if (seq !== postsRequestSeq) return;
       postsItems.value = page === 1 ? cards : [...postsItems.value, ...cards];
       postsPage.value = page;
@@ -104,6 +122,105 @@
   const loadMorePosts = () => {
     if (!userProfile.value.id || isLoadingMorePosts.value || !hasMorePosts.value) return;
     fetchUserPosts(userProfile.value.id, postsPage.value + 1);
+  };
+
+  // --- 卡片按鈕 ---
+  const BOOKMARK_CATEGORY_ID = 3; // 互動分類：收藏
+  const { isLoggedIn, showLoginRequiredAlert } = useLoginGuardAlert();
+  const busyPostId = ref<number | null>(null);
+
+  const toast = (title: string, icon: "success" | "info" = "success") =>
+    Swal.fire({ title, icon, timer: 1500, showConfirmButton: false });
+
+  // 自己的文章：在論壇開啟編輯視窗（內文存成檔案，先下載 HTML 再交給論壇的編輯模式）
+  const editPost = async (item: ProfilePostCard) => {
+    if (busyPostId.value) return;
+    busyPostId.value = item.id;
+    try {
+      const html = await fetchBodyHtml(item.body);
+      if (!html && item.body) {
+        Swal.fire({ icon: "error", title: "無法讀取文章內容", text: "請稍後再試" });
+        return;
+      }
+      useForumStore().openEditMode(item.id, {
+        title: item.title,
+        contentHtml: html,
+        categoryId: item.categoryId,
+        type: 1,
+      });
+      await router.push(`/forum/${item.id}`);
+    } finally {
+      busyPostId.value = null;
+    }
+  };
+
+  const deletePost = async (item: ProfilePostCard) => {
+    if (busyPostId.value) return;
+    const result = await Swal.fire({
+      icon: "warning",
+      title: "確定要刪除這篇文章嗎？",
+      text: item.title,
+      showCancelButton: true,
+      confirmButtonText: "刪除",
+      cancelButtonText: "取消",
+      confirmButtonColor: "#d33",
+      reverseButtons: true,
+    });
+    if (!result.isConfirmed) return;
+
+    busyPostId.value = item.id;
+    try {
+      await contentApi.deleteContent(item.id);
+      postsItems.value = postsItems.value.filter((post) => post.id !== item.id);
+      if (userProfile.value.articleCount > 0) userProfile.value.articleCount--;
+      toast("文章已刪除");
+    } catch (error) {
+      Swal.fire({ icon: "error", title: "刪除失敗", text: apiErrorMessage(error) });
+    } finally {
+      busyPostId.value = null;
+    }
+  };
+
+  // 別人的文章：收藏 / 取消收藏（同一個 API 再送一次就是取消）
+  const toggleBookmark = async (item: ProfilePostCard) => {
+    if (!isLoggedIn()) {
+      await showLoginRequiredAlert("登入後才能收藏文章");
+      return;
+    }
+    if (busyPostId.value) return;
+    busyPostId.value = item.id;
+    try {
+      const res = await contentInteractionApi.postInteraction({
+        interactionCategoryId: BOOKMARK_CATEGORY_ID,
+        contentId: item.id,
+      });
+      item.bookmarked = !res.isRemoved;
+      toast(item.bookmarked ? "已加入收藏" : "已取消收藏");
+    } catch (error) {
+      Swal.fire({ icon: "error", title: "收藏失敗", text: apiErrorMessage(error) });
+    } finally {
+      busyPostId.value = null;
+    }
+  };
+
+  // 分享：支援系統分享（手機）就用系統分享，否則複製連結
+  const sharePost = async (item: ProfilePostCard) => {
+    const url = new URL(router.resolve(`/forum/${item.id}`).href, window.location.origin).href;
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: item.title, url });
+      } catch {
+        // 使用者取消分享
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("已複製文章連結");
+    } catch {
+      // 無法存取剪貼簿（非 HTTPS 等）時直接顯示連結
+      Swal.fire({ icon: "info", title: "文章連結", text: url });
+    }
   };
 
   // --- 初始化載入資料 ---
@@ -180,12 +297,18 @@
               </router-link>
               <v-spacer></v-spacer>
               <template v-if="isSelf">
-                <v-btn icon="mdi-pencil-outline" size="small" variant="text" color="grey" title="編輯文章"></v-btn>
-                <v-btn icon="mdi-delete-outline" size="small" variant="text" color="grey" title="刪除文章"></v-btn>
+                <v-btn icon="mdi-pencil-outline" size="small" variant="text" color="grey" title="編輯文章"
+                  aria-label="編輯文章" :loading="busyPostId === item.id" @click="editPost(item)"></v-btn>
+                <v-btn icon="mdi-delete-outline" size="small" variant="text" color="grey" title="刪除文章"
+                  aria-label="刪除文章" :disabled="busyPostId === item.id" @click="deletePost(item)"></v-btn>
               </template>
               <template v-else>
-                <v-btn icon="mdi-bookmark-outline" size="small" variant="text" color="grey" title="收藏文章"></v-btn>
-                <v-btn icon="mdi-share-variant-outline" size="small" variant="text" color="grey" title="分享文章"></v-btn>
+                <v-btn :icon="item.bookmarked ? 'mdi-bookmark' : 'mdi-bookmark-outline'" size="small" variant="text"
+                  :color="item.bookmarked ? 'primary' : 'grey'" :title="item.bookmarked ? '取消收藏' : '收藏文章'"
+                  :aria-label="item.bookmarked ? '取消收藏' : '收藏文章'" :aria-pressed="item.bookmarked"
+                  :loading="busyPostId === item.id" @click="toggleBookmark(item)"></v-btn>
+                <v-btn icon="mdi-share-variant-outline" size="small" variant="text" color="grey" title="分享文章"
+                  aria-label="分享文章" @click="sharePost(item)"></v-btn>
               </template>
             </v-card-actions>
           </v-card>

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace incode.MVC.Tests;
@@ -89,5 +90,35 @@ public class UserPostsApiTests : IClassFixture<ApiFactory>
         var json = await Json(await _factory.CreateAnonymousClient().GetAsync("/api/ContentApi/user/987654/posts"));
         Assert.Equal(0, json.GetProperty("totalCount").GetInt32());
         Assert.Empty(json.GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Includes_the_viewers_own_interactions_so_the_profile_can_show_bookmark_state()
+    {
+        var author = NewUser();
+        var viewer = NewUser();
+        var categoryId = await NewCategory();
+        var bookmarked = await AddContent(author, categoryId, ContentTypes.Post, new DateTime(2026, 2, 1));
+        var other = await AddContent(author, categoryId, ContentTypes.Post, new DateTime(2026, 2, 2));
+
+        await using (var context = _factory.Db.NewContext())
+            await InteractionSeed.EnsureCategoriesAsync(context);
+
+        var viewerClient = await _factory.LoginAsync(viewer);
+        var toggle = await viewerClient.PostAsJsonAsync("/api/ContentInteractionApi",
+            new { contentId = bookmarked, interactionCategoryId = InteractionCategoryIds.Bookmark });
+        Assert.Equal(HttpStatusCode.OK, toggle.StatusCode);
+
+        bool BookmarkOf(JsonElement json, int contentId) => json.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("contentId").GetInt32() == contentId)
+            .GetProperty("myInteractions").GetProperty("bookmark").GetBoolean();
+
+        var asViewer = await Json(await viewerClient.GetAsync($"/api/ContentApi/user/{author}/posts"));
+        Assert.True(BookmarkOf(asViewer, bookmarked));
+        Assert.False(BookmarkOf(asViewer, other));
+
+        // 未登入時一律 false
+        var anonymous = await Json(await _factory.CreateAnonymousClient().GetAsync($"/api/ContentApi/user/{author}/posts"));
+        Assert.False(BookmarkOf(anonymous, bookmarked));
     }
 }

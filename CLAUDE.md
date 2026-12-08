@@ -713,7 +713,16 @@ incode/
     - 後端新增 `GET api/ContentApi/user/{userId}/posts?page=&pageSize=`（不需登入，預設每頁 12 筆）：該會員**公開中**的主題、依建立時間由新到舊，
       不含回覆、作者已刪除與後台下架的文章；不存在的會員回空清單。沿用 `ContentService.GetUserContents`（與「我的文章」相同）。測試 `UserPostsApiTests`（先寫測試，修正前 404）
     - 前端 `contentApi.getUserPosts`，個人頁改用這支 API，每頁 12 篇、「載入更多文章」逐頁載入（每篇要下載內文取圖與摘要，所以不一次全抓）；換人時較慢的舊回應不會蓋掉新的
-    - 已知但未修改：個人頁卡片上的編輯 / 刪除（看自己時）、收藏 / 分享（看別人時）按鈕沒有任何功能
+    - ~~已知但未修改：個人頁卡片上的編輯 / 刪除（看自己時）、收藏 / 分享（看別人時）按鈕沒有任何功能~~（已修正，見修正紀錄 63）
+
+63. 個人頁文章卡片的按鈕（原本四個按鈕都沒有綁定任何動作）：
+    - 看自己時：**編輯**（下載內文 HTML 後以論壇的編輯模式 `forumStore.openEditMode` 開啟，並前往 `/forum/{id}`，論壇頁的編輯視窗帶入標題與內文）、
+      **刪除**（確認後 `DELETE api/ContentApi/{id}`，移除卡片並把文章數減 1）
+    - 看別人時：**收藏 / 取消收藏**（`POST api/ContentInteractionApi` 分類 3，未登入時提示登入；圖示依狀態切換）、
+      **分享**（支援 `navigator.share` 時用系統分享，否則複製文章連結，無法存取剪貼簿時直接顯示連結）
+    - 後端：`GET api/ContentApi/user/{userId}/posts` 在登入時回傳**登入者自己**對每篇文章的互動（`myInteractions`，用來顯示是否已收藏；未登入一律 false）。
+      `ContentService.GetUserContents` 新增選用的 `viewerId`。測試 `UserPostsApiTests`（先寫測試，修正前收藏狀態一律 false）
+    - 以 Playwright 攔截 API 實測：收藏 / 取消收藏、分享（剪貼簿內容為文章網址）、刪除（送出 DELETE、卡片移除）、編輯（前往論壇且編輯視窗帶入標題與內文），沒有 JS 錯誤
 
 ## 全專案檢查結果（2026-11）
 

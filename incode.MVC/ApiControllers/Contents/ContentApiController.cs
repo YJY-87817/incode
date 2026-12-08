@@ -163,12 +163,13 @@ namespace incode.MVC.ApiControllers.Contents
     // 取得當前登入使用者的所有貼文 (type=1)
     // GET https://localhost:7190/api/ContentApi/me/posts?page=1&pageSize=10
     // 需要登入
-    // 取得某位會員公開中的主題（個人頁用，不需登入），依建立時間由新到舊
+    // 取得某位會員公開中的主題（個人頁用，不需登入），依建立時間由新到舊；登入時 myInteractions 為登入者自己的互動（收藏狀態）
     // GET https://localhost:7190/api/ContentApi/user/{userId}/posts?page=1&pageSize=12
     [HttpGet("user/{userId:int}/posts")]
     public async Task<IActionResult> GetUserPosts(int userId, [FromQuery] int page = 1, [FromQuery] int pageSize = 12)
     {
-      var result = await _contentService.GetUserContents(userId, new[] { ContentTypes.Post }, page, pageSize);
+      var viewerId = User.GetId();
+      var result = await _contentService.GetUserContents(userId, new[] { ContentTypes.Post }, page, pageSize, viewerId > 0 ? viewerId : null);
       return Ok(result);
     }
 
