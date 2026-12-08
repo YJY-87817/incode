@@ -1,21 +1,20 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
-import { useTaskStore } from "@/stores/point/taskStore";
+import { useTaskStore, type MissionRow } from "@/stores/point/taskStore";
 import Swal from "sweetalert2";
 
 const store = useTaskStore();
 const router = useRouter();
-const list = computed(() => {
-  return [...store.filteredList].sort((a, b) => a.id - b.id);
-});
+// 篩選與排序（含側欄的「獎勵最高 / 熱門程度」）都在 store 處理
+const list = computed(() => store.filteredMissions);
 
-const claimingId = ref(null);
+const claimingId = ref<number | null>(null);
 
 // 領取任務：確認 → 等後端回應 → 成功才顯示「領取成功」
 // （原本送出後沒等結果就先顯示成功，失敗時會同時跳出成功與失敗兩個提示）
-async function handleClaim(mission) {
-  if (claimingId.value) return;
+async function handleClaim(mission: MissionRow) {
+  if (claimingId.value || mission.id == null) return;
 
   const result = await Swal.fire({
     title: "確定領取？",
@@ -37,7 +36,9 @@ async function handleClaim(mission) {
   } catch (error) {
     Swal.fire({
       title: "領取失敗",
-      text: error.message || "暫時無法領取該任務，請稍後再試。",
+      text:
+        (error instanceof Error && error.message) ||
+        "暫時無法領取該任務，請稍後再試。",
       icon: "error",
       confirmButtonColor: "var(--incode-dark)",
     });
@@ -101,12 +102,12 @@ async function handleClaim(mission) {
   </div>
 
   <div v-else class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4 mb-4">
-    <div v-for="m in list" :key="m.id" class="col d-flex align-items-stretch">
+    <div v-for="m in list" :key="m.id ?? m.title" class="col d-flex align-items-stretch">
       <div class="card border-0 shadow-sm w-100 mission-card">
         <div class="card-body p-4 d-flex flex-column">
           <div class="mission-icon-header mb-3">
             <div class="category-icon-wrapper">
-              <i :class="m.icon || store.getCategoryIcon(m.category)"></i>
+              <i :class="store.getCategoryIcon(m.category)"></i>
             </div>
           </div>
 
@@ -120,14 +121,12 @@ async function handleClaim(mission) {
           >
             <div class="reward-box">
               <div class="reward-value">
-                {{ store.activeTab === "mission" ? m.reward : m.price }}
+                {{ m.reward }}
                 <small>Pts</small>
               </div>
               <div class="participants-tag text-dark">
                 <i class="fas fa-user-friends me-1 text-dark"></i
-                >{{
-                  store.activeTab === "mission" ? m.participants : m.applicants
-                }}
+                >{{ m.participants }}
                 人參與
               </div>
             </div>

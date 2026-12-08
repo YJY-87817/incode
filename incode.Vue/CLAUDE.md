@@ -23,7 +23,9 @@
   只有 `src/plugins/vuetifyIcons.js` 登記的 `mdi-xxx` 會顯示，**用新圖示要先在那裡登記**；沒有 MDI 字型 CSS，不能寫 `<i class="mdi mdi-xxx">`
 - **儲值流程**：`Recharge.vue` 建立訂單後把訂單編號存到 sessionStorage（`utils/rechargeOrder.ts`）再送出綠界表單；
   綠界導回 `/recharge-result`，以 `GET PointRechargeApi/order/{orderNo}` 輪詢實際狀態（不要假設付款成功）
-- **任務**：只有平台任務可以「接取」（`taskStore.claimTask`）；委託任務是到討論串回覆，由委託人選最佳解答
+- **任務**：只有平台任務可以「接取」（`taskStore.claimTask`）；委託任務是到討論串回覆，由委託人選最佳解答。
+  任務大廳的列表用 `taskStore.filteredMissions` / `filteredEntrusts`（篩選與排序都在 store）；「我的任務」的一筆是 `MyMission`（以 `isEntrust` 區分平台任務與委託，模板中用它縮小型別）。
+  頁面上的抽屜 z-index（1090～1100）高於 SweetAlert（1060），從抽屜中跳出 SweetAlert 前要先關閉抽屜
 - **論壇編輯器**：`components/contents/TiptapEditor.vue`（Tiptap 3）。ProseMirror 相關 import 一律用 `@tiptap/pm/*`，
   不要直接 import `prosemirror-*`（版本不同時 `instanceof` 會失效）；StarterKit 已內含 Underline / Link，不要重複加入
 - **電影（TMDB）**：首頁 `MovieCarousel.vue` 與 `/movie/:id`（`MovieDetailView.vue`）只呼叫後端 `api/MovieApi/*`（`api/movieApi.ts`），不要在前端直接打 TMDB 或放 Token。
@@ -114,7 +116,7 @@ src/
 - **TypeScript（逐步導入中）**：`tsconfig.json`（`@vue/tsconfig` + `allowJs`），`npm run typecheck`（`vue-tsc --noEmit`，CI 會執行）。
   只檢查 `.ts` 與 `<script setup lang="ts">` 的 `.vue`（strict），`.js` 與 JS 的 `.vue` 不檢查（`checkJs: false`），兩者可以互相 import。
   **新檔案用 TS 寫**；修改既有元件時可以順手改成 `lang="ts"`，不要一次大量轉換。ESLint 對 `.ts` 另外套用 `typescript-eslint` recommended。
-  `src/api/`、`src/stores/`、`src/composables/`、`src/utils/`、`src/router/` 已全部改為 TS，元件依模組逐步改為 `lang="ts"`（已完成：點數商城 `components/pointshop/`、`views/pointshop/`），API 型別在 `src/types/`（對照後端 `Dtos/`，後端輸出 camelCase，**不要再寫大寫開頭 / snake_case 的欄位備援**）；
+  `src/api/`、`src/stores/`、`src/composables/`、`src/utils/`、`src/router/` 已全部改為 TS，元件依模組逐步改為 `lang="ts"`（已完成：點數商城 `pointshop`、點數 / 任務 / 儲值 `point`），API 型別在 `src/types/`（對照後端 `Dtos/`，後端輸出 camelCase，**不要再寫大寫開頭 / snake_case 的欄位備援**）；
   改後端 DTO 時同步修改這裡。import TS 檔不要寫 `.js` 副檔名（`@/api/request`、`@/stores/forumStore`），Vite 只在 TS 檔內才會把 `.js` 對應到 `.ts`。
   - 論壇 store 的 actions 分散在 `stores/forum/actions/*.ts`，每個方法的第一個參數寫 `this: ForumStoreContext`（`stores/forum/context.ts`：state + getters + 所有 actions）並**標註回傳型別**
     （actions 互相呼叫形成型別循環，沒有標註會變成 any）；新增 getter 時同步修改 `ForumGetters`（`forumStore.ts` 會檢查兩者一致）。

@@ -1,15 +1,15 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from "vue";
-import { useTaskStore } from "@/stores/point/taskStore";
+import { useTaskStore, type EntrustRow } from "@/stores/point/taskStore";
 import { useRouter } from "vue-router";
 
 const store = useTaskStore();
 const router = useRouter();
-const emit = defineEmits(["open-detail"]);
+const emit = defineEmits<{ "open-detail": [task: EntrustRow] }>();
 
-const list = computed(() => store.filteredList);
+const list = computed(() => store.filteredEntrusts);
 
-const goToForum = (commission) => {
+const goToForum = (commission: EntrustRow) => {
   if (!commission.contentId) return;
   router.push(`/forum/${commission.contentId}`);
 };
@@ -75,7 +75,7 @@ const goToForum = (commission) => {
           <tbody>
             <tr
               v-for="c in list"
-              :key="c.entrustMissionId || c.id"
+              :key="c.id"
               class="commission-row"
             >
               <td class="ps-4">
@@ -119,7 +119,7 @@ const goToForum = (commission) => {
               </td>
               <td class="text-center">
                 <span class="text-sm font-weight-bolder custom-text-main">
-                  {{ c.price || c.rewardPoints || 0 }} <small>Pts</small>
+                  {{ c.price || 0 }} <small>Pts</small>
                 </span>
               </td>
               <td class="text-end pe-4">

@@ -683,6 +683,14 @@ incode/
       修改寄送資料送出的欄位名稱改為 camelCase（原本是 PascalCase，後端不分大小寫，行為不變）；商品詳情在商品還沒載入時按「加入購物車」不再送出 undefined
     - 以 Playwright 攔截 API 實測：商品列表、有庫存篩選、商品詳情加入購物車、結帳頁、訂單列表、展開訂單與修改寄送資料（送出內容正確）都正常，沒有 JS 錯誤
 
+60. 前端 TypeScript 第三階段（元件逐模組轉換，第二批：點數 / 任務 / 儲值）：`incode.Vue/src/components/point/` 7 個元件與 `views/point/` 5 個頁面改為 `<script setup lang="ts">`；
+    新增型別 `RechargeOrderStatus`（儲值單狀態）、`EcpayFormFields`（送往綠界的表單欄位）。
+    - 任務大廳：平台任務列表原本把 store 排好的結果再依 ID 由小到大重排，側欄的「獎勵最高 / 熱門程度」排序沒有作用；改為直接使用 `taskStore.filteredMissions`
+      （預設排序因此變成 store 原本的規則：精選優先、其次 ID 由新到舊）。委託列表改用 `filteredEntrusts`，刪除兩者共用、只為了相容兩種資料的 `filteredList`
+    - 「我的任務」：任務詳情抽屜中按「立即領取獎勵」時，確認視窗被抽屜的遮罩蓋住（遮罩 z-index 1090 高於 SweetAlert 的 1060）、無法按下確認，獎勵領不到；改為先關閉抽屜再跳出確認視窗。
+      平台任務與委託改以 `isEntrust` 區分（原本看 `entrustMissionId`）；刪除後端沒有的欄位（`submittedAt`「提交作品」、`approvedAt`、`entrustMissionProgressId`、`icon`、`rewardPoints` 備援）
+    - 以 Playwright 攔截 API 實測：任務大廳（平台任務、獎勵排序、委託列表與詳情抽屜）、我的任務（進行中 / 待領取、抽屜領獎、取消委託）、點數紀錄、儲值送出（綠界表單欄位與 sessionStorage 訂單編號）、儲值結果頁都正常，沒有 JS 錯誤
+
 ## 全專案檢查結果（2026-11）
 
 點數商城以外的前後端模組已全部檢查過。🔴 1～5、6（金鑰已撤銷）、7～25 已修正（見修正紀錄 6～9、12～29、38）。

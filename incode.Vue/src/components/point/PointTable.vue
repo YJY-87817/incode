@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch } from "vue";
 import { usePointStore } from "@/stores/point/pointStore";
 
@@ -21,8 +21,8 @@ const totalPages = computed(() =>
   Math.ceil(store.filteredLogs.length / itemsPerPage),
 );
 
-const getBadgeClass = (category) => {
-  const map = {
+const getBadgeClass = (category: string): string => {
+  const map: Record<string, string> = {
     平台任務: "custom-badge-main",
     委託任務: "custom-badge-main",
     預扣: "custom-badge-main",

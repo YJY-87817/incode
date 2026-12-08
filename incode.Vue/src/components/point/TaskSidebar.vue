@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { useTaskStore } from "@/stores/point/taskStore";
 import { ref } from "vue";
 const store = useTaskStore();
