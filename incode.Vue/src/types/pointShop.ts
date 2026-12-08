@@ -6,7 +6,7 @@ export interface Product {
   productId: number;
   name: string;
   description: string | null;
-  /** 商品圖片檔名（以 utils/pointShopUtils.js 的 productImageUrl() 組成網址） */
+  /** 商品圖片檔名（以 utils/pointShopUtils.ts 的 productImageUrl() 組成網址） */
   imageName: string | null;
   type: string | null;
   series: string | null;
@@ -22,7 +22,7 @@ export interface Order {
   totalPoint: number;
   remark: string | null;
   orderDate: IsoDateTime;
-  /** 待處理、已出貨、已完成、已取消、其他（utils/pointShopUtils.js 的 ORDER_STATUS） */
+  /** 待處理、已出貨、已完成、已取消、其他（utils/pointShopUtils.ts 的 ORDER_STATUS） */
   status: string;
 }
 
@@ -80,4 +80,20 @@ export interface OrderRequest {
   items: OrderItemRequest[];
   /** 建立訂單時必填 */
   recipient: ShippedRequest;
+}
+
+/** 商品列表的篩選條件（ProductView → FilterPanel） */
+export interface ProductFilters {
+  minPrice: number;
+  maxPrice: number;
+  categories: string[];
+  series: string[];
+  inStock: boolean;
+  search: string;
+}
+
+/** 篩選面板的類別 / 系列選項（由商品資料產生） */
+export interface FilterOption {
+  id: number;
+  name: string;
 }

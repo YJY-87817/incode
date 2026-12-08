@@ -1,9 +1,9 @@
-<script setup>
+<script setup lang="ts">
 import { useDesktopExpand } from "@/composables/useDesktopExpand";
 import { ORDER_STATUS } from "@/utils/pointShopUtils";
 
 // v-model：目前選取的訂單狀態，空字串代表全部
-const selectedStatus = defineModel({ type: String, default: "" });
+const selectedStatus = defineModel<string>({ default: "" });
 
 const statuses = [
   { value: "", label: "全部訂單" },

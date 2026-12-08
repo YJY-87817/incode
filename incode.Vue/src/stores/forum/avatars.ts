@@ -1,5 +1,5 @@
 import apiClient from "@/api/request";
-import { toAbsoluteUrl } from "@/utils/contentBody.js";
+import { toAbsoluteUrl } from "@/utils/contentBody";
 import { userAvatarCache, userAvatarPending } from "@/stores/forum/caches";
 import { asRecord, pickFirst } from "@/stores/forum/loose";
 import type { UserDto } from "@/types/users";

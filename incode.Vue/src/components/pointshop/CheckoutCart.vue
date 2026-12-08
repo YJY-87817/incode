@@ -1,15 +1,15 @@
-<script setup>
-import { useCartStore } from "@/stores/pointshop/cartStore";
+<script setup lang="ts">
+import { useCartStore, type CartItem } from "@/stores/pointshop/cartStore";
 import { productImageUrl } from "@/utils/pointShopUtils";
 
 // 取得購物車狀態
 const CartNow = useCartStore();
 // 增加、減少、移除商品
-const increase = (item) => {
+const increase = (item: CartItem) => {
   CartNow.updateQuantity(item.productId, item.quantity + 1);
 };
 
-const decrease = (item) => {
+const decrease = (item: CartItem) => {
   if (item.quantity > 1) CartNow.updateQuantity(item.productId, item.quantity - 1);
 };
 

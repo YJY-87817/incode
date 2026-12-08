@@ -1,7 +1,7 @@
 // 電影（對照 incode.MVC/Dtos/Movies/*）
 import type { IsoDate } from "@/types/api";
 
-/** 後端 MovieSummaryDto：圖片只有 TMDB 相對路徑，以 utils/movie.js 的 tmdbImage() 組成網址 */
+/** 後端 MovieSummaryDto：圖片只有 TMDB 相對路徑，以 utils/movie.ts 的 tmdbImage() 組成網址 */
 export interface MovieSummary {
   id: number;
   title: string;

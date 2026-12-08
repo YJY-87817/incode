@@ -15,9 +15,9 @@ import { useForumNavigation } from "@/composables/useForumNavigation";
 import { useTopicInteractionHandlers } from "@/composables/useTopicInteractionHandlers";
 import { TOPIC_LIST_LAYOUT_KEY } from "@/composables/useTopicListLayout";
 import { useTopicSort } from "@/composables/useTopicSort";
-import { formatDate } from "@/utils/contentBody.js";
-import { getAvatarUrl } from "@/utils/avatar.js";
-import { buildDisplayPages } from "@/utils/pagination.js";
+import { formatDate } from "@/utils/contentBody";
+import { getAvatarUrl } from "@/utils/avatar";
+import { buildDisplayPages } from "@/utils/pagination";
 
 const forumStore = useForumStore();
 const { goToThread, goToPage } = useForumNavigation();

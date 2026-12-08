@@ -1,12 +1,19 @@
 import DOMPurify from "dompurify";
 
+export interface RichContent {
+  sanitizedHtml: string;
+  textContent: string;
+  imageUrls: string[];
+}
+
 /**
- * Sanitize rich HTML content and normalize asset URLs for safe rendering.
- * @param {string} html - Raw HTML string from the server.
- * @param {(url: string) => string} [normalizeUrl] - Optional normalizer for src/href values.
- * @returns {{ sanitizedHtml: string, textContent: string, imageUrls: string[] }}
+ * 過濾論壇內容的 HTML（DOMPurify），並整理圖片網址（去重）與連結（新分頁開啟、noopener）
+ * @param normalizeUrl 圖片網址的轉換（例如相對路徑轉成後端完整網址）
  */
-export function normalizeRichContent(html, normalizeUrl) {
+export function normalizeRichContent(
+  html: string | null | undefined,
+  normalizeUrl?: (url: string) => string,
+): RichContent {
   const clean = DOMPurify.sanitize(html || "", {
     USE_PROFILES: { html: true },
     ADD_ATTR: ["target", "rel"],
@@ -18,8 +25,8 @@ export function normalizeRichContent(html, normalizeUrl) {
 
   const parser = new DOMParser();
   const doc = parser.parseFromString(clean, "text/html");
-  const images = [];
-  const seenImages = new Set();
+  const images: string[] = [];
+  const seenImages = new Set<string>();
 
   doc.querySelectorAll("img").forEach((img) => {
     const original = img.getAttribute("src") || "";

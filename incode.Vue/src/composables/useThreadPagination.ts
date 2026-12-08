@@ -1,6 +1,6 @@
 import { computed } from "vue";
 import { useForumStore } from "@/stores/forumStore";
-import { buildDisplayPages } from "@/utils/pagination.js";
+import { buildDisplayPages } from "@/utils/pagination";
 
 /** 詳情頁的回文 / 留言分頁 */
 export function useThreadPagination() {

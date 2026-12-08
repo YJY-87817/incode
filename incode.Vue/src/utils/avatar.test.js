@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getAvatarUrl } from "@/utils/avatar.js";
+import { getAvatarUrl } from "@/utils/avatar";
 
 describe("getAvatarUrl", () => {
   it("有指定網址時直接使用", () => {

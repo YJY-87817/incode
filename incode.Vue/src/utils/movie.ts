@@ -11,10 +11,10 @@ export const POSTER_PLACEHOLDER =
   );
 
 /** size 例如 w185 / w342 / w500 / w1280；沒有圖片回傳預設圖 */
-export const tmdbImage = (path, size = "w342") =>
+export const tmdbImage = (path: string | null | undefined, size = "w342"): string =>
   path ? `${TMDB_IMAGE_BASE}/${size}${path}` : POSTER_PLACEHOLDER;
 
-const parseDate = (value) => {
+const parseDate = (value: unknown): Date | null => {
   if (!value) return null;
   const [y, m, d] = String(value).slice(0, 10).split("-").map(Number);
   if (!y || !m || !d) return null;
@@ -22,10 +22,10 @@ const parseDate = (value) => {
 };
 
 /** 2026-12-05 → 2026/12/05（解析失敗回空字串） */
-export const formatReleaseDate = (value) => {
+export const formatReleaseDate = (value: string | null | undefined): string => {
   const date = parseDate(value);
   if (!date) return "";
-  const pad = (n) => String(n).padStart(2, "0");
+  const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())}`;
 };
 
@@ -33,7 +33,7 @@ export const formatReleaseDate = (value) => {
  * 台灣時間的今天（YYYY-MM-DD）。後端以台灣時區決定近期上映的區間，
  * 「即將上映」也要用台灣的日期判斷，不能用瀏覽器所在時區
  */
-export const taipeiToday = (now = new Date()) =>
+export const taipeiToday = (now = new Date()): string =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Taipei",
     year: "numeric",
@@ -42,7 +42,10 @@ export const taipeiToday = (now = new Date()) =>
   }).format(now);
 
 /** 上映日在台灣的今天之後 → 「即將上映」，其餘「上映中」；沒有日期回空字串。today 為 YYYY-MM-DD */
-export const releaseLabel = (value, today = taipeiToday()) => {
+export const releaseLabel = (
+  value: string | null | undefined,
+  today: string = taipeiToday(),
+): string => {
   const date = parseDate(value);
   const start = parseDate(today);
   if (!date || !start) return "";
@@ -50,7 +53,7 @@ export const releaseLabel = (value, today = taipeiToday()) => {
 };
 
 /** 125 → 2 小時 5 分；沒有資料回空字串 */
-export const formatRuntime = (minutes) => {
+export const formatRuntime = (minutes: number | null | undefined): string => {
   const total = Number(minutes);
   if (!Number.isFinite(total) || total <= 0) return "";
   const h = Math.floor(total / 60);
@@ -60,7 +63,7 @@ export const formatRuntime = (minutes) => {
 };
 
 /** YouTube 影片代碼只接受英數、底線與連字號（後端已驗證，前端再擋一次才串進網址） */
-export const youtubeEmbedUrl = (key) =>
+export const youtubeEmbedUrl = (key: string | null | undefined): string =>
   key && /^[A-Za-z0-9_-]{6,20}$/.test(key)
     ? `https://www.youtube-nocookie.com/embed/${key}`
     : "";

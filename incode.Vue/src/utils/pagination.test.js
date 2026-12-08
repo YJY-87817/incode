@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDisplayPages } from "@/utils/pagination.js";
+import { buildDisplayPages } from "@/utils/pagination";
 
 describe("buildDisplayPages", () => {
   it("只有一頁（或沒有）時不顯示頁碼", () => {

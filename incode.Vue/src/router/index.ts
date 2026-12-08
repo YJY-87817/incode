@@ -1,4 +1,9 @@
-import { createRouter, createWebHistory } from "vue-router";
+import {
+  createRouter,
+  createWebHistory,
+  type RouteRecordRaw,
+  type RouterScrollBehavior,
+} from "vue-router";
 // tim 以下
 // 首頁直接載入，其餘頁面以 () => import() 延遲載入（各自打包成獨立檔案，進入該頁才下載）
 import HomeView from "@/views/HomeView.vue";
@@ -6,9 +11,19 @@ import HomeView from "@/views/HomeView.vue";
 import { useAuthStore } from "@/stores/users/auth";
 import Swal from "sweetalert2";
 
+declare module "vue-router" {
+  interface RouteMeta {
+    /** 需要登入；未登入時導向登入頁（登入後回到原頁） */
+    requiresAuth?: boolean;
+  }
+}
+
 const LOGIN_SCROLL_STORAGE_KEY_PREFIX = "login-redirect-scroll:";
 
-const waitAndRestoreScroll = (targetTop) => {
+type ScrollPosition = Awaited<ReturnType<RouterScrollBehavior>>;
+
+/** 等頁面高度足夠（或逾時 2 秒）再捲到 targetTop：登入後回到原頁時，內容可能還在載入 */
+const waitAndRestoreScroll = (targetTop: number): Promise<ScrollPosition> => {
   const startTime = Date.now();
   const timeoutMs = 2000;
   const checkIntervalMs = 50;
@@ -35,24 +50,7 @@ const waitAndRestoreScroll = (targetTop) => {
   });
 };
 
-// const router = createRouter({
-//   history: createWebHistory(import.meta.env.BASE_URL),
-//   /**
-//    * 控制路由切換時的滾動行為
-//    * @param {Object} to - 目標路由對象
-//    * @param {Object} from - 來源路由對象
-//    * @param {Object|null} savedPosition - 儲存的滾動位置（僅在使用瀏覽器前進/後退按鈕時存在）
-//    * @returns {Object} 滾動位置對象，包含 left 和 top 屬性
-//    * @description 如果存在儲存的位置則返回該位置，否則滾動到頁面頂部
-//    */
-//   scrollBehavior(to, from, savedPosition) {
-//     if (savedPosition) {
-//       return savedPosition;
-//     } else {
-//       return { left: 0, top: 0 };
-//     }
-//   },
-const routes = [
+const routes: RouteRecordRaw[] = [
   {
     // 首頁改成這個_tim
     path: "/",
@@ -252,7 +250,7 @@ const router = createRouter({
     }
 
     // B. 定義切換 Tab 時不捲動的頁面
-    const noScrollRoutes = [
+    const noScrollRoutes: unknown[] = [
       "UserIndex",
       "UserMission",
       "UserCollections",

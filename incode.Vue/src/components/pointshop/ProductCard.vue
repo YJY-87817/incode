@@ -1,13 +1,9 @@
-<script setup>
+<script setup lang="ts">
 import { useAddToCart } from "@/composables/useAddToCart";
 import { productImageUrl } from "@/utils/pointShopUtils";
+import type { Product } from "@/types/pointShop";
 
-const props = defineProps({
-  product: {
-    type: Object,
-    required: true,
-  },
-});
+const props = defineProps<{ product: Product }>();
 
 const { addToCartWithAlert } = useAddToCart();
 const handleAddToCart = () => addToCartWithAlert(props.product);

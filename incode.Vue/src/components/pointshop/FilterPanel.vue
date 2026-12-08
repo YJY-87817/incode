@@ -1,49 +1,45 @@
-<script setup>
+<script setup lang="ts">
 import { useDesktopExpand } from "@/composables/useDesktopExpand";
+import type { FilterOption, ProductFilters } from "@/types/pointShop";
 
-const props = defineProps({
-  filters: {
-    type: Object,
-    required: true,
-  },
-  categories: {
-    type: Array,
-    required: true,
-  },
-  series: {
-    type: Array,
-    required: true,
-  },
-});
+const props = defineProps<{
+  filters: ProductFilters;
+  categories: FilterOption[];
+  series: FilterOption[];
+}>();
 
-const emit = defineEmits([
-  "update:filters",
-  "toggle-category",
-  "toggle-series",
-  "reset-filters",
-]);
+const emit = defineEmits<{
+  "update:filters": [filters: ProductFilters];
+  "toggle-category": [name: string];
+  "toggle-series": [name: string];
+  "reset-filters": [];
+}>();
 
-const updateMinPrice = (value) => {
+// 從 input 事件取值
+const inputValue = (event: Event) => (event.target as HTMLInputElement).value;
+const inputChecked = (event: Event) => (event.target as HTMLInputElement).checked;
+
+const updateMinPrice = (value: string | number) => {
   emit("update:filters", { ...props.filters, minPrice: Number(value) });
 };
 
-const updateMaxPrice = (value) => {
+const updateMaxPrice = (value: string | number) => {
   emit("update:filters", { ...props.filters, maxPrice: Number(value) });
 };
 
-const updateInStock = (value) => {
+const updateInStock = (value: boolean) => {
   emit("update:filters", { ...props.filters, inStock: value });
 };
 
-const updateSearch = (value) => {
+const updateSearch = (value: string) => {
   emit("update:filters", { ...props.filters, search: value });
 };
 
-const handleToggleCategory = (categoryName) => {
+const handleToggleCategory = (categoryName: string) => {
   emit("toggle-category", categoryName);
 };
 
-const handleToggleSeries = (seriesName) => {
+const handleToggleSeries = (seriesName: string) => {
   emit("toggle-series", seriesName);
 };
 
@@ -87,7 +83,7 @@ const { collapseRef: filterCollapseRef, headerRef: filterHeaderRef } =
               class="form-control form-control-sm border px-2"
               placeholder="關鍵字"
               :value="filters.search"
-              @input="updateSearch($event.target.value)"
+              @input="updateSearch(inputValue($event))"
             />
           </div>
         </div>
@@ -99,7 +95,7 @@ const { collapseRef: filterCollapseRef, headerRef: filterHeaderRef } =
             <div class="col-6">
               <input
                 :value="filters.minPrice"
-                @input="updateMinPrice($event.target.value)"
+                @input="updateMinPrice(inputValue($event))"
                 type="number"
                 class="form-control form-control-sm border px-2"
                 placeholder="最低"
@@ -108,7 +104,7 @@ const { collapseRef: filterCollapseRef, headerRef: filterHeaderRef } =
             <div class="col-6">
               <input
                 :value="filters.maxPrice"
-                @input="updateMaxPrice($event.target.value)"
+                @input="updateMaxPrice(inputValue($event))"
                 type="number"
                 class="form-control form-control-sm border px-2"
                 placeholder="最高"
@@ -184,7 +180,7 @@ const { collapseRef: filterCollapseRef, headerRef: filterHeaderRef } =
             <input
               id="inStock"
               :checked="filters.inStock"
-              @change="updateInStock($event.target.checked)"
+              @change="updateInStock(inputChecked($event))"
               type="checkbox"
               class="form-check-input mt-1"
             />

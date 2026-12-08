@@ -10,8 +10,8 @@ import {
   formatRuntime,
   tmdbImage,
   youtubeEmbedUrl,
-} from "@/utils/movie.js";
-import { getAvatarUrl } from "@/utils/avatar.js";
+} from "@/utils/movie";
+import { getAvatarUrl } from "@/utils/avatar";
 
 const route = useRoute();
 const movie = ref(null);

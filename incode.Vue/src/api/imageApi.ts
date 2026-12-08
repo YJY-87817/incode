@@ -1,5 +1,5 @@
 import apiClient from "@/api/request";
-import { toAbsoluteUrl } from "@/utils/contentBody.js";
+import { toAbsoluteUrl } from "@/utils/contentBody";
 
 /** POST /api/images/upload 的回應（後端 ImageApiController.Upload） */
 interface ImageUploadResponse {

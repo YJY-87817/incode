@@ -112,7 +112,7 @@ incode/
   位置由 `App:UploadRoot` 設定（預設 `App_Data/uploads`），正式環境設成部署資料夾以外的絕對路徑。
   論壇內文檔（`/contents/`）只在公開中的文章指向它時提供（`ContentBodyAccess`）：改變文章狀態或內文的程式要呼叫 `ContentBodyAccess.Evict`
 - **顯示使用者內容**：Razor 不要對會員 / AI 產生的內容用 `@Html.Raw`；需要保留格式時先經 DOMPurify（`~/lib/dompurify`）。
-  前端 `v-html` 前一律過濾（論壇用 `utils/sanitizeHtml.js`，聊天用 `ChatWidget.vue` 的 `toSafeHtml`）。
+  前端 `v-html` 前一律過濾（論壇用 `utils/sanitizeHtml.ts`，聊天用 `ChatWidget.vue` 的 `toSafeHtml`）。
 - **色票**（前後台共用，https://colorhunt.co/palette/131b2b2f4a635b91a3cfeae0）：light `#CFEAE0`（淺色底）、accent `#5B91A3`（點綴 / 標題列底色，白字只適合大字）、
   primary `#2F4A63`（主色）、dark `#131B2B`（文字 / 深色區塊）。變數依用途命名（`--incode-light` / `accent` / `primary` / `dark` 與深淺色），換色票只改色碼。
   後台用 `wwwroot/css/theme.css` 的 `var(--incode-*)`（`_Layout` 與登入頁在 sb-admin-2 之後載入），`sb-admin-2.css` 的 primary 系列已換色；
@@ -675,6 +675,13 @@ incode/
     - `useThreadReply` 的詳細留言 / 詳細回文兩段幾乎相同的草稿流程合併；`useForumPost` 的 modal z-index 調整集中成一個函式
     - 刪除沒有使用的 `normalizers.extractUserInteractions`、任務大廳委託的 `maxParticipants`（後端沒有此欄位）。
       已知但未修改：委託的「參與人數」固定為 0（後端沒有提供）；註冊表單的生日不會儲存（後端 `RegisterAsync` 沒有生日參數）
+
+59. 前端 TypeScript 第三階段（元件逐模組轉換，第一批）：
+    - `incode.Vue/src/utils/**` 與 `router/index.ts` 改為 TS。HTML 跳脫原本有三份（`pointShopUtils`、論壇 `contentHtml`、`safeChatHtml`），合併為 `utils/html.ts` 的 `escapeHtml`；
+      刪除 `contentBody` 中沒有呼叫端的 `calculateReplyStats`、`formatTimeAgo`、`appendUrls`、`calculateDisplayPages`，以及路由檔中被註解掉的舊 `createRouter`。路由 `meta.requiresAuth` 有型別
+    - 點數商城的 10 個元件與 3 個頁面改為 `<script setup lang="ts">`：props / emits 改用型別宣告，商品篩選條件的型別 `ProductFilters` / `FilterOption` 放 `types/pointShop.ts`。
+      修改寄送資料送出的欄位名稱改為 camelCase（原本是 PascalCase，後端不分大小寫，行為不變）；商品詳情在商品還沒載入時按「加入購物車」不再送出 undefined
+    - 以 Playwright 攔截 API 實測：商品列表、有庫存篩選、商品詳情加入購物車、結帳頁、訂單列表、展開訂單與修改寄送資料（送出內容正確）都正常，沒有 JS 錯誤
 
 ## 全專案檢查結果（2026-11）
 

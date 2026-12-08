@@ -1,25 +1,10 @@
-import { fetchBodyHtml, toAbsoluteUrl } from "@/utils/contentBody.js";
+import { fetchBodyHtml, toAbsoluteUrl } from "@/utils/contentBody";
 import { contentBodyCache, contentBodyPending } from "@/stores/forum/caches";
+import { escapeHtml } from "@/utils/html";
 
 export const isHtml = (value: string | null | undefined): boolean => /<[^>]+>/.test(value || "");
 
-export const escapeHtml = (value: unknown): string =>
-  String(value ?? "").replace(/[&<>"']/g, (char) => {
-    switch (char) {
-      case "&":
-        return "&amp;";
-      case "<":
-        return "&lt;";
-      case ">":
-        return "&gt;";
-      case '"':
-        return "&quot;";
-      case "'":
-        return "&#39;";
-      default:
-        return char;
-    }
-  });
+export { escapeHtml };
 
 export const buildPreviewHtml = (
   textContent: unknown,

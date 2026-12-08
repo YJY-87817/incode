@@ -1,7 +1,7 @@
 import { isAxiosError } from "axios";
 import contentApi from "@/api/contentApi";
-import { parseBodyContent, toAbsoluteUrl } from "@/utils/contentBody.js";
-import { normalizeRichContent } from "@/utils/sanitizeHtml.js";
+import { parseBodyContent, toAbsoluteUrl } from "@/utils/contentBody";
+import { normalizeRichContent } from "@/utils/sanitizeHtml";
 import { resolveAuthorAvatar } from "@/stores/forum/avatars";
 import { contentBodyCache, contentBodyPending, entrustMissionByContentCache, entrustMissionByContentPending, topicPageCache, topicPagePending, type TopicPageResult } from "@/stores/forum/caches";
 import { CONTENT_TYPES } from "@/stores/forum/constants";

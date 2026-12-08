@@ -6,7 +6,7 @@ import {
   releaseLabel,
   taipeiToday,
   tmdbImage,
-} from "@/utils/movie.js";
+} from "@/utils/movie";
 import TmdbAttribution from "@/components/movies/TmdbAttribution.vue";
 
 const movies = ref([]);

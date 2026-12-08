@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { onMounted } from "vue";
 import CheckoutItem from "@/components/pointshop/CheckoutCart.vue";
 import CheckoutPoint from "@/components/pointshop/CheckoutForm.vue";

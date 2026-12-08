@@ -1,5 +1,5 @@
-import { toAbsoluteUrl } from "@/utils/contentBody.js";
-import { normalizeRichContent } from "@/utils/sanitizeHtml.js";
+import { toAbsoluteUrl } from "@/utils/contentBody";
+import { normalizeRichContent } from "@/utils/sanitizeHtml";
 import { resolveAuthorAvatar } from "@/stores/forum/avatars";
 import { fetchBodyHtmlCached } from "@/stores/forum/contentHtml";
 import { asRecord, pickFirst } from "@/stores/forum/loose";

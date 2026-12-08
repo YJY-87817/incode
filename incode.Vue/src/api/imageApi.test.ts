@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const { post } = vi.hoisted(() => ({ post: vi.fn() }));
 vi.mock("@/api/request", () => ({ default: { post } }));
-vi.mock("@/utils/contentBody.js", () => ({
+vi.mock("@/utils/contentBody", () => ({
   toAbsoluteUrl: (url: string) => `https://api.test${url}`,
 }));
 

@@ -312,8 +312,8 @@ import { useLoginGuardAlert } from "@/composables/useLoginGuardAlert";
 import InteractionButtons from "@/components/contents/InteractionButtons.vue";
 import QuickReplyBox from "@/components/contents/QuickReplyBox.vue";
 import UserPreview from "@/components/users/UserPreview.vue";
-import { normalizeRichContent } from "@/utils/sanitizeHtml.js";
-import { toAbsoluteUrl, formatDate } from "@/utils/contentBody.js";
+import { normalizeRichContent } from "@/utils/sanitizeHtml";
+import { toAbsoluteUrl, formatDate } from "@/utils/contentBody";
 import Swal from "sweetalert2";
 
 const forumStore = useForumStore();

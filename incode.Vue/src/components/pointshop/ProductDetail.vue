@@ -1,30 +1,24 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, onMounted, watch } from 'vue';
 import { useAddToCart } from "@/composables/useAddToCart";
 import { productImageUrl } from "@/utils/pointShopUtils";
+import type { Product } from "@/types/pointShop";
 
 // ProductView 透過 router-view 傳入的其他屬性 (filteredProducts 等) 不要落到根元素上
 defineOptions({ inheritAttrs: false });
 
 // 直接接收路由參數作為 props
-const props = defineProps({
-    id: String,
-    products: {
-        type: Array,
-        required: true,
-    },
-    loading: {
-        type: Boolean,
-        default: false,
-    },
-});
+const props = withDefaults(
+    defineProps<{ id?: string; products: Product[]; loading?: boolean }>(),
+    { id: undefined, loading: false },
+);
 
 const product = computed(() => {
     return props.products.find(p => String(p.productId) === String(props.id));
 });
 
 const quantity = ref(1);
-const changeQty = (num) => {
+const changeQty = (num: number) => {
     const newQty = quantity.value + num;
     // 檢查：不能小於 1，且不能超過商品庫存 (如果 product 存在)
     if (newQty >= 1 && (!product.value || newQty <= product.value.stock)) {
@@ -42,6 +36,7 @@ const normalizeQty = () => {
 const { addToCartWithAlert } = useAddToCart();
 
 const handleAddToCart = () => {
+    if (!product.value) return;
     normalizeQty();
     addToCartWithAlert(product.value, quantity.value);
 };

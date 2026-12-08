@@ -1,7 +1,7 @@
 import contentApi from "@/api/contentApi";
 import contentInteractionApi from "@/api/contentInteractionApi";
-import { toAbsoluteUrl } from "@/utils/contentBody.js";
-import { normalizeRichContent } from "@/utils/sanitizeHtml.js";
+import { toAbsoluteUrl } from "@/utils/contentBody";
+import { normalizeRichContent } from "@/utils/sanitizeHtml";
 import { resolveAuthorAvatar } from "@/stores/forum/avatars";
 import { clearCachedBestAnswerContentId, getCachedBestAnswerContentId, setCachedBestAnswerContentId } from "@/stores/forum/bestAnswerCache";
 import { CONTENT_TYPES } from "@/stores/forum/constants";

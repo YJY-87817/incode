@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from "vue";
 import {
   getOrderDetails,
@@ -23,20 +23,19 @@ import {
   productImageUrl,
   validateShipping,
 } from "@/utils/pointShopUtils";
+import type { Order, OrderDetail, Shipped } from "@/types/pointShop";
 
-const emit = defineEmits(["refresh"]);
-const props = defineProps({
-  order: { type: Object, required: true },
-});
+const emit = defineEmits<{ refresh: [] }>();
+const props = defineProps<{ order: Order }>();
 
 // ============ 狀態 ============
 const expanded = ref(false); // 是否展開
 const loaded = ref(false); // 明細是否已載入 (展開時才載入，避免列表一次打大量 API)
-const details = ref([]); // 訂單明細
+const details = ref<OrderDetail[]>([]); // 訂單明細
 const loading = ref(false); // 明細載入中
-const shipped = ref([]); // 出貨資料
+const shipped = ref<Shipped[]>([]); // 出貨資料
 const shippedLoading = ref(false);
-const shippedError = ref(null);
+const shippedError = ref<string | null>(null);
 
 const shippedId = computed(() => shipped.value[0]?.shippedDetailId ?? 0);
 const isPending = computed(() => props.order.status === ORDER_STATUS.PENDING);
@@ -67,7 +66,7 @@ const loadDetails = async () => {
   try {
     const res = await getOrderDetails(props.order.orderId);
     details.value = res.data.ok ? res.data.data || [] : [];
-  } catch (err) {
+  } catch {
     details.value = [];
   } finally {
     loading.value = false;
@@ -80,7 +79,7 @@ const loadShippedDetails = async () => {
   try {
     const res = await getShippedDetails(props.order.orderId);
     shipped.value = res.data.ok ? res.data.data || [] : [];
-  } catch (err) {
+  } catch {
     shippedError.value = "載入出貨資料失敗，請稍後重試";
     shipped.value = [];
   } finally {
@@ -136,10 +135,17 @@ const cancelOrder = async () => {
 };
 
 // ============ 修改寄送資料 ============
+interface ShippingForm {
+  name: string;
+  phone: string;
+  address: string;
+  remark: string;
+}
+
 const editShipping = async () => {
   let businessFailed = false;
 
-  const result = await shopSwal.fire({
+  const result = await shopSwal.fire<ShippingForm>({
     title: "修改寄送資料",
     html: `
       <div class="mb-3 text-start">
@@ -167,8 +173,9 @@ const editShipping = async () => {
     allowOutsideClick: () => !shopSwal.isLoading(),
     // 驗證後直接呼叫 API，失敗時把訊息顯示在對話框內，使用者不必重填
     preConfirm: async () => {
-      const value = (id) => document.getElementById(id).value.trim();
-      const form = {
+      const value = (id: string) =>
+        (document.getElementById(id) as HTMLInputElement | null)?.value.trim() ?? "";
+      const form: ShippingForm = {
         name: value("swal-name"),
         phone: value("swal-phone"),
         address: value("swal-address"),
@@ -186,10 +193,10 @@ const editShipping = async () => {
         ensureOk(
           await putShippedOrder(
             {
-              RecipientName: form.name,
-              RecipientAddress: form.address,
-              RecipientPhone: form.phone,
-              Remark: form.remark,
+              recipientName: form.name,
+              recipientAddress: form.address,
+              recipientPhone: form.phone,
+              remark: form.remark,
             },
             shippedId.value,
           ),
@@ -204,7 +211,7 @@ const editShipping = async () => {
     },
   });
 
-  if (result.isConfirmed) {
+  if (result.isConfirmed && result.value) {
     const form = result.value;
     await shopSwal.fire({
       title: "修改成功!",

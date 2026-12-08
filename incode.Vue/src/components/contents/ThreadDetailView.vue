@@ -18,8 +18,8 @@ import { useTopicInteractionHandlers } from "@/composables/useTopicInteractionHa
 import { useBestAnswer } from "@/composables/useBestAnswer";
 import { useThreadReply } from "@/composables/useThreadReply";
 import { useThreadPagination } from "@/composables/useThreadPagination";
-import { formatDate } from "@/utils/contentBody.js";
-import { getAvatarUrl } from "@/utils/avatar.js";
+import { formatDate } from "@/utils/contentBody";
+import { getAvatarUrl } from "@/utils/avatar";
 
 const forumStore = useForumStore();
 const { goToList, goToThread } = useForumNavigation();
