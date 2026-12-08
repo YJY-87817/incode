@@ -106,6 +106,7 @@ namespace incode.MVC.Services.Contents
           c.ParentContentId,
           c.UserId,
           Username = c.User.Username,
+          AuthorAvatarUrl = c.User.ImageUrl,
           c.CategoryId,
           CategoryName = c.Category != null ? c.Category.CategoryName : null,
           c.Title,
@@ -116,7 +117,7 @@ namespace incode.MVC.Services.Contents
         .ToListAsync();
 
       var contentIds = pageItems.Select(c => c.ContentId).ToList();
-      var replyStats = new List<(int ContentId, int ReplyCount, DateTime? LastReplyTime, string LastReplyUser, int? LastReplyUserId)>();
+      var replyStats = new List<(int ContentId, int ReplyCount, DateTime? LastReplyTime, string LastReplyUser, int? LastReplyUserId, string? LastReplyUserAvatarUrl)>();
       var likeCounts = new Dictionary<int, int>();
       var entrustMissionContentIds = new HashSet<int>();
       if (contentIds.Count > 0)
@@ -146,25 +147,26 @@ namespace incode.MVC.Services.Contents
           .ToList();
 
         var userLookup = lastReplyUserIds.Count == 0
-          ? new Dictionary<int, string>()
+          ? new Dictionary<int, (string Username, string ImageUrl)>()
           : await _context.User
             .AsNoTracking()
             .Where(u => lastReplyUserIds.Contains(u.UserId))
-            .Select(u => new { u.UserId, u.Username })
-            .ToDictionaryAsync(u => u.UserId, u => u.Username);
+            .Select(u => new { u.UserId, u.Username, u.ImageUrl })
+            .ToDictionaryAsync(u => u.UserId, u => (u.Username, u.ImageUrl));
 
         replyStats = replyStatsRaw.Select(x =>
         {
-          var lastReplyUser = x.LastReply != null && userLookup.TryGetValue(x.LastReply.UserId, out var username)
-            ? username
+          (string Username, string ImageUrl)? lastReplyUser = x.LastReply != null && userLookup.TryGetValue(x.LastReply.UserId, out var user)
+            ? user
             : null;
 
-          return new ValueTuple<int, int, DateTime?, string, int?>(
+          return new ValueTuple<int, int, DateTime?, string, int?, string?>(
             x.ContentId,
             x.ReplyCount,
             x.LastReply?.CreatedAt,
-            lastReplyUser,
-            x.LastReply != null ? (int?)x.LastReply.UserId : null);
+            lastReplyUser?.Username,
+            x.LastReply != null ? (int?)x.LastReply.UserId : null,
+            lastReplyUser?.ImageUrl);
         }).ToList();
 
         likeCounts = await _contentInteractionService.GetLikeCountsAsync(contentIds);
@@ -182,11 +184,20 @@ namespace incode.MVC.Services.Contents
       }
 
       var replyLookup = replyStats.ToDictionary(x => x.ContentId, x => x);
+      var excerpts = new Dictionary<int, (string Text, string? Image)>();
+      foreach (var c in pageItems)
+      {
+        excerpts[c.ContentId] = await GetBodyExcerptAsync(c.Body);
+      }
+      var interactionLookup = await _contentInteractionService.GetUserInteractionLookupAsync(contentIds, userId);
+
       // 將查詢結果轉成 API 回傳用的 ContentListItemDto
       var items = pageItems.Select(c =>
       {
         replyLookup.TryGetValue(c.ContentId, out var stats);
         likeCounts.TryGetValue(c.ContentId, out var likeCount);
+        interactionLookup.TryGetValue(c.ContentId, out var myCategories);
+        var excerpt = excerpts[c.ContentId];
         return new ContentListItemDto
         {
           ContentId = c.ContentId,
@@ -207,7 +218,12 @@ namespace incode.MVC.Services.Contents
           PreviewText = BuildPreviewText(c.Title, c.Body, 120),
           PreviewImages = BuildPreviewImages(c.Body, 3),
           PreviewHtml = null,
-          HasEntrustMission = entrustMissionContentIds.Contains(c.ContentId)
+          HasEntrustMission = entrustMissionContentIds.Contains(c.ContentId),
+          Excerpt = excerpt.Text,
+          ThumbnailUrl = excerpt.Image,
+          AuthorAvatarUrl = string.IsNullOrWhiteSpace(c.AuthorAvatarUrl) ? null : c.AuthorAvatarUrl,
+          LastReplyUserAvatarUrl = stats.ContentId == 0 || string.IsNullOrWhiteSpace(stats.LastReplyUserAvatarUrl) ? null : stats.LastReplyUserAvatarUrl,
+          MyInteractions = BuildMyInteractions(myCategories)
         };
       }).ToList();
 
@@ -729,6 +745,34 @@ namespace incode.MVC.Services.Contents
         pageSize,
         totalPages = (int)Math.Ceiling(totalCount / (double)pageSize)
       };
+    }
+
+    /// <summary>
+    /// 列表卡片的摘要與縮圖。內文檔只會新增不會修改（編輯時寫新檔），所以以檔案路徑為鍵快取；檔案讀不到時摘要為空字串
+    /// </summary>
+    private async Task<(string Text, string? Image)> GetBodyExcerptAsync(string? body)
+    {
+      if (!IsBodyPath(body)) return ContentExcerpt.FromHtml(body);
+
+      var cacheKey = "content-excerpt:" + body;
+      if (_cache != null && _cache.TryGetValue(cacheKey, out (string Text, string? Image) cached)) return cached;
+
+      string? html = null;
+      try
+      {
+        html = await _storage.ReadTextAsync(UploadFolders.ContentBodies, body!);
+      }
+      catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+      {
+        _logger.LogWarning(ex, "讀取內文檔失敗：{Body}", body);
+      }
+
+      var result = ContentExcerpt.FromHtml(html);
+      if (html != null)
+      {
+        _cache?.Set(cacheKey, result, new MemoryCacheEntryOptions { SlidingExpiration = TimeSpan.FromHours(6) });
+      }
+      return result;
     }
 
     private async Task<string> SaveContentBodyAsync(string htmlBody)

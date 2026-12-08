@@ -81,6 +81,20 @@ namespace incode.MVC.Services.Common
             return deleted;
         }
 
+        /// <summary>讀取文字檔（只取檔名，避免路徑穿越）；上傳根目錄找不到時找舊的 wwwroot 位置。檔案不存在回傳 null</summary>
+        public async Task<string?> ReadTextAsync(string folder, string fileNameOrUrl)
+        {
+            var fileName = Path.GetFileName(fileNameOrUrl ?? string.Empty);
+            if (string.IsNullOrEmpty(fileName)) return null;
+
+            foreach (var root in new[] { Root, _legacyRoot })
+            {
+                var path = Path.Combine(root, folder, fileName);
+                if (File.Exists(path)) return await File.ReadAllTextAsync(path);
+            }
+            return null;
+        }
+
         private string PreparePath(string folder, string fileName)
         {
             if (string.IsNullOrEmpty(fileName) || Path.GetFileName(fileName) != fileName)

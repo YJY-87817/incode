@@ -63,7 +63,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: "/forum",
     name: "forum",
-    component: () => import("@/views/contents/ForumView.vue"),
+    component: () => import("@/views/contents/ForumHomeView.vue"),
   },
   // 單一content的路由
   {

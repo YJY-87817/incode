@@ -62,6 +62,13 @@ export interface ContentListItem {
   previewImages: string[];
   previewHtml: string | null;
   hasEntrustMission: boolean;
+  /** 內文的純文字摘要（後端從內文檔產生，最多 150 字） */
+  excerpt: string;
+  /** 內文第一張圖片（站內路徑或 http(s) 網址） */
+  thumbnailUrl: string | null;
+  authorAvatarUrl: string | null;
+  lastReplyUserAvatarUrl: string | null;
+  /** 登入者自己的互動（未登入時全部為 false） */
   myInteractions: MyInteractions;
 }
 
@@ -215,4 +222,15 @@ export interface UserPostsResponse {
   page: number;
   pageSize: number;
   totalPages: number;
+}
+
+/** 後端 CategoryDto（GET CategoryApi；只列出可以使用的分類，停用的不列出） */
+export interface CategoryDto {
+  id: number;
+  parentCategoryId: number | null;
+  name: string;
+  description: string | null;
+  /** 這個分類（不含子分類）的主題數 */
+  topicCount: number;
+  postCount: number;
 }

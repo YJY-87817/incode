@@ -21,6 +21,12 @@ namespace incode.MVC.Dtos.Contents
     public List<string> PreviewImages { get; set; } = new();
     public string PreviewHtml { get; set; }
     public bool HasEntrustMission { get; set; }
+    /// <summary>內文的純文字摘要（最多 ContentExcerpt.MaxLength 字），列表卡片用</summary>
+    public string Excerpt { get; set; } = "";
+    /// <summary>內文第一張圖片（站內路徑或 http(s) 網址），沒有圖片為 null</summary>
+    public string? ThumbnailUrl { get; set; }
+    public string? AuthorAvatarUrl { get; set; }
+    public string? LastReplyUserAvatarUrl { get; set; }
     public MyInteractionsDto MyInteractions { get; set; } = new();
   }
 }

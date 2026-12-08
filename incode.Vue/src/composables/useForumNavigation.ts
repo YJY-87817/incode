@@ -23,7 +23,13 @@ export function useForumNavigation() {
     router.push({ name: "forum-thread", params: { id: threadId } });
   };
 
+  /** 從列表頁進來時回到原本的位置（新版列表的分類 / 排序 / 頁碼在網址上），否則開啟列表第一頁 */
   const goToList = (): void => {
+    const back = window.history.state?.back;
+    if (typeof back === "string" && /^\/forum\/?(\?|$)/.test(back)) {
+      router.back();
+      return;
+    }
     router.push({ name: "forum" });
   };
 

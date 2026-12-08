@@ -26,6 +26,9 @@
 - **任務**：只有平台任務可以「接取」（`taskStore.claimTask`）；委託任務是到討論串回覆，由委託人選最佳解答。
   任務大廳的列表用 `taskStore.filteredMissions` / `filteredEntrusts`（篩選與排序都在 store）；「我的任務」的一筆是 `MyMission`（以 `isEntrust` 區分平台任務與委託，模板中用它縮小型別）。
   頁面上的抽屜 z-index（1090～1100）高於 SweetAlert（1060），從抽屜中跳出 SweetAlert 前要先關閉抽屜
+- **論壇（重寫中，分 4 批，見根目錄修正紀錄 65）**：`/forum` 是新版列表頁 `views/contents/ForumHomeView.vue`（條件在網址 `?category=&sort=&page=`，狀態在 `stores/contents/topicListStore.ts`，元件在 `components/contents/forum/`）；
+  `/forum/:id` 與發文視窗仍是舊版（`ForumView.vue`、`NewTopicModal`、`forumStore`）。新程式放新的資料夾、用 TS，不要再擴充舊的 `forumStore`；
+  列表用後端回傳的 `excerpt` / `thumbnailUrl` / 大頭貼，不要再逐篇下載內文
 - **論壇編輯器**：`components/contents/TiptapEditor.vue`（Tiptap 3）。ProseMirror 相關 import 一律用 `@tiptap/pm/*`，
   不要直接 import `prosemirror-*`（版本不同時 `instanceof` 會失效）；StarterKit 已內含 Underline / Link，不要重複加入
 - **電影（TMDB）**：首頁 `MovieCarousel.vue` 與 `/movie/:id`（`MovieDetailView.vue`）只呼叫後端 `api/MovieApi/*`（`api/movieApi.ts`），不要在前端直接打 TMDB 或放 Token。
@@ -57,7 +60,8 @@ src/
 │   └── contentApi.ts / contentInteractionApi.ts / imageApi.ts / movieApi.ts / pointShopApi.ts
 ├── types/                  API 型別：api.ts（ResultDto<T>、PagedResult<T>）、chat / contents / movies / point / pointShop / users（對照後端 Dtos/）
 ├── stores/                 Pinia（全部為 TS）
-│   ├── chatStore.ts / forumStore.ts   forumStore 只放 getters，state 在 forum/state.ts，actions 與輔助函式在 forum/
+│   ├── contents/           新版論壇：topicListStore（列表頁，不 persist）
+│   ├── chatStore.ts / forumStore.ts   舊版論壇；forumStore 只放 getters，state 在 forum/state.ts，actions 與輔助函式在 forum/
 │   ├── forum/              論壇 store 的輔助模組（state 型別與初始值、context（actions 的 this 型別）、caches 快取 Map、topicQuery、bestAnswerCache、contentHtml、avatars、normalizers、entrustMeta、constants、loose）
 │   │   └── actions/        依功能分組的 actions（category / topic / thread / compose / interaction / ui），在 forumStore.ts 以 `...xxxActions` 展開
 │   ├── point/              missionStore / pointStore / taskStore
@@ -65,7 +69,7 @@ src/
 │   └── users/              auth / user
 ├── views/                  路由頁面
 │   ├── HomeView.vue / NotFoundView.vue
-│   ├── contents/ForumView.vue
+│   ├── contents/ForumHomeView.vue（新版列表）/ ForumView.vue（舊版，討論串頁）
 │   ├── movies/MovieDetailView.vue
 │   ├── point/  pointshop/  users/
 ├── components/
@@ -73,13 +77,14 @@ src/
 │   ├── common/             HtmlIframe
 │   ├── chat/               ChatWidget (全站客服)
 │   ├── movies/             MovieCarousel (首頁近期上映輪播) / TmdbAttribution
-│   ├── contents/           論壇：TopicListView（外層卡片，量測寬度）→ ThreadDetailView（詳情）/ TopicList（列表）；其餘為 ThreadPost、InteractionButtons、NewTopicModal 等
+│   ├── contents/forum/     新版論壇元件：CategoryNav / TopicCard
+│   ├── contents/           舊版論壇：TopicListView（外層卡片，量測寬度）→ ThreadDetailView（詳情）/ TopicList（列表）；其餘為 ThreadPost、InteractionButtons、NewTopicModal 等
 │   ├── point/  users/
 │   └── pointshop/          Cart (全站購物車側欄，掛在 App.vue) 與商城元件
 ├── composables/            （全部為 TS）useForumPost / useLoginGuardAlert / useWindowsWidth / useAddToCart / useDesktopExpand；
 │                           論壇列表與詳情：useForumNavigation / useTopicListLayout / useTopicSort / useTopicInteractionHandlers /
 │                           useForumInteractionSync / useThreadReply / useThreadPagination / useBestAnswer
-├── utils/                  （全部為 TS）contentBody / sanitizeHtml / safeChatHtml / html（escapeHtml）/ apiError / postPreview / missionDisplay（「我的任務」的標題 / 狀態文字，MyTask 與會員中心共用）/ pointShopUtils / pointShopSwal / avatar / pagination / movie / rechargeOrder
+├── utils/                  （全部為 TS）contentBody / sanitizeHtml / safeChatHtml / html（escapeHtml）/ apiError / postPreview / missionDisplay（「我的任務」的標題 / 狀態文字，MyTask 與會員中心共用）/ forumCategories（分類樹）/ relativeTime / pointShopUtils / pointShopSwal / avatar / pagination / movie / rechargeOrder
 └── assets/                 css (含 pointshop.css) / scss (Material Kit) / js (Material Kit 外掛) / fonts / img
 ```
 
