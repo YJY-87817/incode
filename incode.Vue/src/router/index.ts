@@ -109,11 +109,10 @@ const routes: RouteRecordRaw[] = [
     name: "VerifyEmail",
     component: () => import("@/views/users/VerifyEmailView.vue"),
   },
+  // 原本是只有標題的空頁面（修改密碼、個人資料都在會員中心），舊網址導向會員中心
   {
     path: "/usersettings",
-    name: "UserSettings",
-    component: () => import("@/views/users/UserSettings.vue"),
-    meta: { requiresAuth: true },
+    redirect: { name: "UserIndex" },
   },
   {
     path: "/profile/:username",

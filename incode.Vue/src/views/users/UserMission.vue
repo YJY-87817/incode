@@ -1,65 +1,44 @@
 <script setup lang="ts">
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
+import { storeToRefs } from "pinia";
+import { useMissionStore, type MyMission } from "@/stores/point/missionStore";
+import {
+  formatMissionDate,
+  missionDetail,
+  missionStartedAt,
+  missionStatusColor,
+  missionStatusText,
+  missionTitle,
+} from "@/utils/missionDisplay";
+
+// 會員中心的任務分頁：平台任務的進度與自己發起的委託（與「我的任務」頁同一份資料，領獎 / 取消委託在「我的任務」頁）
+const missionStore = useMissionStore();
+const { myMissions, loading, error } = storeToRefs(missionStore);
 
 // 搜尋關鍵字
 const searchQuery = ref("");
 
-// 模擬任務資料 (未來改為 API 獲取)
-const missions = ref([
-  {
-    id: 1,
-    title: "完成新手引導教學",
-    date: "2024-06-02 10:30",
-    content:
-      "閱讀完網站的使用規範，並完成第一次的個人資料設定，即可獲得新手獎勵點數。",
-    status: "進行中", // 用於顯示不同顏色狀態 (可選)
-    statusColor: "primary",
-  },
-  {
-    id: 2,
-    title: "參與每日簽到",
-    date: "2024-06-01 08:00",
-    content:
-      "連續簽到 7 天可以獲得額外徽章，請記得每天登入會員中心點擊簽到按鈕。",
-    status: "已完成",
-    statusColor: "success",
-  },
-  {
-    id: 3,
-    title: "發布第一篇討論文章",
-    date: "2024-05-28 15:45",
-    content:
-      "在「風景」或「人像」版塊發布您的第一篇攝影心得，字數需超過 50 字。",
-    status: "已過期",
-    statusColor: "grey",
-  },
-  {
-    id: 4,
-    title: "完善個人簡介",
-    date: "2024-05-30 09:20",
-    content: "前往設定頁面，填寫您的自我介紹與社群連結，讓更多人認識您。",
-    status: "進行中",
-    statusColor: "primary",
-  },
-  {
-    id: 5,
-    title: "邀請好友加入",
-    date: "2024-06-03 14:00",
-    content: "分享您的專屬邀請碼給朋友，雙方皆可獲得 100 積分。",
-    status: "進行中",
-    statusColor: "primary",
-  },
-]);
+const missionKey = (mission: MyMission) =>
+  mission.isEntrust ? `entrust-${mission.entrustMissionId}` : `mission-${mission.missionProgressId}`;
 
-// 搜尋過濾邏輯
+// 搜尋過濾（標題與說明；舊資料可能沒有說明）
 const filteredMissions = computed(() => {
-  if (!searchQuery.value) return missions.value;
-  const query = searchQuery.value.toLowerCase();
-  return missions.value.filter(
-    (item) =>
-      item.title.toLowerCase().includes(query) ||
-      item.content.toLowerCase().includes(query),
+  const query = searchQuery.value.trim().toLowerCase();
+  if (!query) return myMissions.value;
+  return myMissions.value.filter(
+    (mission) =>
+      (missionTitle(mission) || "").toLowerCase().includes(query) ||
+      (missionDetail(mission) || "").toLowerCase().includes(query),
   );
+});
+
+// 這次進入頁面的資料載入完成前顯示轉圈：避免先閃過「目前沒有任務」，
+// 也不顯示 store 裡上一次（可能是登出前另一個帳號）的資料
+const loaded = ref(false);
+
+onMounted(async () => {
+  await missionStore.fetchMyMissions();
+  loaded.value = true;
 });
 </script>
 
@@ -87,9 +66,17 @@ const filteredMissions = computed(() => {
       </div>
     </div>
 
-    <v-container class="pa-0" fluid>
+    <div v-if="loading || !loaded" class="text-center py-8">
+      <v-progress-circular indeterminate color="primary"></v-progress-circular>
+    </div>
+
+    <v-alert v-else-if="error" type="error" variant="tonal" rounded="lg" class="mb-4">
+      {{ error }}
+    </v-alert>
+
+    <v-container v-else class="pa-0" fluid>
       <v-row>
-        <v-col v-for="item in filteredMissions" :key="item.id" cols="12" md="6">
+        <v-col v-for="item in filteredMissions" :key="missionKey(item)" cols="12" md="6">
           <v-card
             class="mb-2 h-100 d-flex flex-column"
             elevation="0"
@@ -102,15 +89,15 @@ const filteredMissions = computed(() => {
                 <div
                   class="text-h6 font-weight-bold text-primary text-truncate pr-2"
                 >
-                  {{ item.title }}
+                  {{ missionTitle(item) }}
                 </div>
                 <v-chip
                   size="x-small"
-                  :color="item.statusColor"
+                  :color="missionStatusColor(item)"
                   variant="tonal"
                   class="font-weight-bold"
                 >
-                  {{ item.status }}
+                  {{ missionStatusText(item) }}
                 </v-chip>
               </div>
 
@@ -121,14 +108,14 @@ const filteredMissions = computed(() => {
                   start
                   class="mr-1"
                 ></v-icon>
-                {{ item.date }}
+                {{ formatMissionDate(missionStartedAt(item)) }}
               </div>
             </v-card-item>
 
             <v-card-text
               class="pt-3 text-body-1 text-medium-emphasis flex-grow-1"
             >
-              {{ item.content }}
+              {{ missionDetail(item) || "暫無詳細說明" }}
             </v-card-text>
 
             <v-card-actions class="pt-0 px-4 pb-4">
@@ -138,6 +125,7 @@ const filteredMissions = computed(() => {
                 color="primary"
                 size="small"
                 append-icon="mdi-arrow-right"
+                :to="{ name: 'mytask' }"
               >
                 查看詳情
               </v-btn>
@@ -152,7 +140,8 @@ const filteredMissions = computed(() => {
               size="60"
               class="mb-2"
             ></v-icon>
-            <p>找不到符合「{{ searchQuery }}」的任務</p>
+            <p v-if="searchQuery.trim()">找不到符合「{{ searchQuery }}」的任務</p>
+            <p v-else>目前沒有任務，可以到任務大廳接取任務</p>
           </div>
         </v-col>
       </v-row>
