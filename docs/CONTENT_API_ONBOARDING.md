@@ -178,6 +178,7 @@ D. 前後端協作關鍵
 - `GET /api/ContentApi/me/comments` (type=3,4)
 - `GET /api/ContentApi/me/liked-contents`
 - `GET /api/ContentApi/me/bookmarked-contents`
+- `GET /api/ContentApi/user/{userId}/posts?page=1&pageSize=12`：某位會員公開中的主題（個人頁用，不需登入，由新到舊）
 
 卡控重點：
 - 全都要求已登入（`userId > 0`）

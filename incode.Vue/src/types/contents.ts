@@ -207,3 +207,12 @@ export interface SelectBestAnswerData {
   rewardPoints: number;
   selectedAt: IsoDateTime | null;
 }
+
+/** GET ContentApi/user/{userId}/posts（某位會員公開中的主題，由新到舊） */
+export interface UserPostsResponse {
+  items: ContentDto[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}

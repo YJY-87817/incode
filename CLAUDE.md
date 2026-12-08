@@ -702,11 +702,18 @@ incode/
       - 聊天訊息時間的選項寫成 `hour1`（應為 `hour12: false`），改正後顯示 24 小時制
       - 會員中心修改個人資料失敗時不再提示「請按 F12 查看 Console」，改顯示後端訊息；移除送出前的 `console.log`
     - 已知但未修改（要另外處理）：
-      - **別人的個人頁（`/profile/:username`）只顯示全站最新一頁（10 篇）裡剛好是他寫的文章**：前端取 `GET api/ContentApi` 第 1 頁再依作者過濾，後端沒有依作者查詢的公開 API
+      - ~~**別人的個人頁（`/profile/:username`）只顯示全站最新一頁（10 篇）裡剛好是他寫的文章**~~（已修正，見修正紀錄 62）
       - 會員中心「我的任務」分頁（`/userindex/usermission`，`UserMission.vue`）是寫死的假資料；`/usersettings`（`UserSettings.vue`）只有標題的空頁面
       - 頁尾的 About Us / FAQ / Contact Us 連到套版作者（Creative Tim）的網站
     - 以 Playwright 攔截 API 實測：會員中心（文章、點數、未驗證提示、追蹤 / 粉絲名單切換各只載入一次）、按讚、收藏（內文下載失敗顯示「無法預覽內容」）、他人個人頁、
       文章圖片載入失敗時換成預設圖、首頁電影輪播、電影詳情與找不到的電影、404 頁、客服聊天（歷史訊息：會員輸入跳脫、AI 回覆轉 Markdown）、論壇內文 iframe（`onerror` 已移除），沒有新的 JS 錯誤
+
+62. 個人頁的文章列表：別人的個人頁（`/profile/:username`）原本取 `GET api/ContentApi` 第 1 頁（全站最新 10 篇）再在前端依作者過濾，
+    只會顯示剛好在那一頁裡的文章（發文不頻繁的人幾乎都是「此使用者尚未發佈文章」）。
+    - 後端新增 `GET api/ContentApi/user/{userId}/posts?page=&pageSize=`（不需登入，預設每頁 12 筆）：該會員**公開中**的主題、依建立時間由新到舊，
+      不含回覆、作者已刪除與後台下架的文章；不存在的會員回空清單。沿用 `ContentService.GetUserContents`（與「我的文章」相同）。測試 `UserPostsApiTests`（先寫測試，修正前 404）
+    - 前端 `contentApi.getUserPosts`，個人頁改用這支 API，每頁 12 篇、「載入更多文章」逐頁載入（每篇要下載內文取圖與摘要，所以不一次全抓）；換人時較慢的舊回應不會蓋掉新的
+    - 已知但未修改：個人頁卡片上的編輯 / 刪除（看自己時）、收藏 / 分享（看別人時）按鈕沒有任何功能
 
 ## 全專案檢查結果（2026-11）
 

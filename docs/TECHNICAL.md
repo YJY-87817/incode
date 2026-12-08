@@ -269,6 +269,7 @@ RechargeResult.vue    GET api/PointRechargeApi/order/{orderNo}   輪詢約 20 �
 | 列表 / 單篇 / 子內容 | `GET /`、`GET /{id}`、`GET /{id}/children` |
 | 發文 / 編輯 / 刪除 | `POST /`（需登入）、`PUT /{id}`、`DELETE /{id}` |
 | 我的內容 | `GET /me/posts`、`/me/replies`、`/me/comments`、`/me/liked-contents`、`/me/bookmarked-contents` |
+| 會員的主題（個人頁） | `GET /user/{userId}/posts`（不需登入，只列公開中的主題） |
 | 互動 | `POST ContentInteractionApi`（只接受按讚 / 隱藏 / 收藏 / 檢舉，其他分類回 400）、`GET .../content/{id}`、`.../user/{id}`、`.../stats/{id}` |
 | 最佳解答 / 打賞 | `POST ContentInteractionApi/best-answer`、`POST ContentApi/{id}/tip` |
 | 分類 | `GET CategoryApi`、`POST CategoryApi`（需登入，會員可新增） |

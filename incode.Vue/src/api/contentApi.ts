@@ -11,12 +11,20 @@ import type {
   CreateContentWithEntrustMissionResult,
   CreatedContent,
   UpdateContentPayload,
+  UserPostsResponse,
 } from "@/types/contents";
 
 // 論壇內容 API（ContentApi 的回應不是 ResultDTO，成功直接回傳資料，失敗為 { message }）
 const contentApi = {
   getContents(params: ContentListQuery = {}) {
     return apiClient.get<ContentListResponse>("/ContentApi", { params });
+  },
+
+  /** 某位會員公開中的主題（個人頁用，不需登入） */
+  getUserPosts(userId: number, { page = 1, pageSize = 12 }: { page?: number; pageSize?: number } = {}) {
+    return apiClient.get<UserPostsResponse>(`/ContentApi/user/${userId}/posts`, {
+      params: { page, pageSize },
+    });
   },
 
   getContent(contentId: number) {
