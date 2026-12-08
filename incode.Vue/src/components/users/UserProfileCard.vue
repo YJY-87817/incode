@@ -1,45 +1,44 @@
-<script setup>
+<script setup lang="ts">
   import { computed, ref } from "vue";
+  import type { UserProfile } from "@/stores/users/user";
+  import type { FollowTab } from "@/types/users";
 
-  const props = defineProps({
-    loading: Boolean,
-    profile: {
-      type: Object,
-      required: true,
-      default: () => ({}),
-    },
-    actionLabel: {
-      type: String,
-      default: "編輯資料",
-    },
-    // 控制是否顯示聯絡資訊與「相機按鈕」(只有看自己時才顯示)
-    showContactInfo: {
-      type: Boolean,
-      default: false,
-    },
-    avatarUrl: String,
-  });
+  const props = withDefaults(
+    defineProps<{
+      loading?: boolean;
+      profile: UserProfile;
+      actionLabel?: string;
+      /** 控制是否顯示聯絡資訊與「相機按鈕」(只有看自己時才顯示) */
+      showContactInfo?: boolean;
+      avatarUrl?: string;
+    }>(),
+    { loading: false, actionLabel: "編輯資料", showContactInfo: false, avatarUrl: "" },
+  );
 
-  // 定義 Emits，新增 "upload-avatar" 用來把外部卡片選的檔案傳給父層
-  const emit = defineEmits(["click-action", "click-stat", "upload-avatar"]);
+  // "upload-avatar" 用來把外部卡片選的檔案傳給父層
+  const emit = defineEmits<{
+    "click-action": [];
+    "click-stat": [type: FollowTab];
+    "upload-avatar": [file: File];
+  }>();
 
   const displayAvatar = computed(
     () => props.avatarUrl || "https://via.placeholder.com/150",
   );
 
-  const handleStatClick = (type) => {
+  const handleStatClick = (type: FollowTab) => {
     emit("click-stat", type);
   };
 
   // --- 外部卡片的檔案上傳邏輯 ---
-  const cardFileInput = ref(null);
+  const cardFileInput = ref<HTMLInputElement | null>(null);
   // 觸發隱藏的 input
   const triggerCardFileInput = () => {
-    cardFileInput.value.click();
+    cardFileInput.value?.click();
   };
   // 當檔案改變時，發送事件給父層
-  const onCardFileChange = (event) => {
-    const file = event.target.files[0];
+  const onCardFileChange = (event: Event) => {
+    const file = (event.target as HTMLInputElement).files?.[0];
     if (file) {
       emit("upload-avatar", file);
     }

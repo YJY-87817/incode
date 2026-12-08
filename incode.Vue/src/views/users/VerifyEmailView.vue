@@ -1,12 +1,13 @@
-<script setup>
+<script setup lang="ts">
   // Email 驗證信的連結：/verify-email?email=…&token=…
   import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
   import { onMounted, ref } from "vue";
   import { useRoute } from "vue-router";
   import axios from "axios";
+  import { apiErrorMessage } from "@/utils/apiError";
 
   const route = useRoute();
-  const status = ref("loading"); // loading | success | error
+  const status = ref<"loading" | "success" | "error">("loading");
   const message = ref("");
 
   onMounted(async () => {
@@ -17,12 +18,12 @@
       return;
     }
     try {
-      const res = await axios.post("/AuthApi/verify-email", { email, token });
+      const res = await axios.post<{ message?: string }>("/AuthApi/verify-email", { email, token });
       status.value = "success";
       message.value = res.data?.message || "Email 驗證成功";
     } catch (error) {
       status.value = "error";
-      message.value = error.response?.data?.message || "驗證失敗，請稍後再試";
+      message.value = apiErrorMessage(error, "驗證失敗，請稍後再試");
     }
   });
 </script>

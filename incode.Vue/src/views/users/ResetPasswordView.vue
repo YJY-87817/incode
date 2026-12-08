@@ -1,9 +1,10 @@
-<script setup>
+<script setup lang="ts">
     import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
     import { ref, onMounted } from "vue";
     import { useRoute, useRouter } from "vue-router";
     import Swal from "sweetalert2";
     import { useAuthStore } from "@/stores/users/auth";
+    import { apiErrorMessage } from "@/utils/apiError";
 
     const route = useRoute();
     const router = useRouter();
@@ -25,13 +26,13 @@
 
     // 驗證規則 (與註冊頁面保持一致)
     const passwordRules = [
-        (v) => !!v || "密碼為必填欄位",
-        (v) => (v && v.length >= 6) || "密碼長度需至少 6 個字元",
+        (v: string) => !!v || "密碼為必填欄位",
+        (v: string) => (v && v.length >= 6) || "密碼長度需至少 6 個字元",
     ];
 
     const confirmPasswordRules = [
-        (v) => !!v || "確認密碼為必填欄位",
-        (v) => v === formData.value.newPassword || "兩次輸入的密碼不一致",
+        (v: string) => !!v || "確認密碼為必填欄位",
+        (v: string) => v === formData.value.newPassword || "兩次輸入的密碼不一致",
     ];
 
     // 從網址抓取 Token 和 Email
@@ -39,7 +40,7 @@
         const { token, email } = route.query;
 
         // 如果網址沒有 token，代表連結無效，踢回首頁或登入頁
-        if (!token || !email) {
+        if (typeof token !== "string" || typeof email !== "string" || !token || !email) {
             Swal.fire({
                 icon: 'error',
                 title: '連結無效',
@@ -78,7 +79,7 @@
                 });
             }
         } catch (error) {
-            const errorMsg = error.response?.data?.message || "重設失敗，連結可能已過期";
+            const errorMsg = apiErrorMessage(error, "重設失敗，連結可能已過期");
             Swal.fire({
                 icon: "error",
                 title: "重設失敗",

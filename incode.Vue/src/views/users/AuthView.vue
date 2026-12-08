@@ -1,10 +1,12 @@
-<script setup>
+<script setup lang="ts">
 import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
 import { ref, computed, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useAuthStore } from "@/stores/users/auth";
 import Swal from "sweetalert2";
 import axios from "axios";
+import { apiErrorMessage, apiErrorStatus } from "@/utils/apiError";
+import type { RegisterForm } from "@/types/users";
 
 const router = useRouter();
 const route = useRoute(); // 用來抓取 redirect 參數
@@ -24,8 +26,8 @@ const loginEmail = ref("");
 const loginPassword = ref("");
 
 const loginRules = {
-  required: (value) => !!value || "此欄位必填",
-  email: (value) => {
+  required: (value: string) => !!value || "此欄位必填",
+  email: (value: string) => {
     const pattern = /^[^@]+@[^@]+\.[^@]+$/;
     return pattern.test(value) || "Email 格式不正確";
   },
@@ -58,17 +60,19 @@ const handleLogin = async () => {
         showConfirmButton: false,
       });
 
-      // 檢查是否有「原本想去但被擋下的頁面」，沒有就回 userindex
-      const redirectPath = route.query.redirect || "/userindex";
+      // 檢查是否有「原本想去但被擋下的頁面」，沒有就回 userindex（只接受站內路徑）
+      const redirect = route.query.redirect;
+      const redirectPath =
+        typeof redirect === "string" && redirect.startsWith("/") && !redirect.startsWith("//")
+          ? redirect
+          : "/userindex";
       await router.push(redirectPath);
     }
   } catch (error) {
-    let msg = "";
-    if (error.response && error.response.data) {
-      msg = error.response.data.message || "帳號或密碼錯誤";
-    } else {
-      msg = "伺服器無回應，請稍後再試";
-    }
+    const msg =
+      apiErrorStatus(error) !== undefined
+        ? apiErrorMessage(error, "帳號或密碼錯誤")
+        : "伺服器無回應，請稍後再試";
     Swal.fire({
       icon: "error",
       title: "登入失敗",
@@ -79,13 +83,13 @@ const handleLogin = async () => {
   }
 };
 
-const regFormRef = ref(null); // 對應 form ref
+const regFormRef = ref<{ validate: () => Promise<{ valid: boolean }> } | null>(null); // 對應 form ref
 const showRegPassword = ref(false);
 const showRegConfirmPassword = ref(false);
 const showWelcomeDialog = ref(false);
 
 // 註冊表單資料
-const regFormData = ref({
+const regFormData = ref<Required<RegisterForm>>({
   email: "",
   password: "",
   confirmPassword: "",
@@ -95,27 +99,26 @@ const regFormData = ref({
 });
 
 // 檔案上傳相關
-const selectedFile = ref(null);
-const previewUrl = ref(null);
+const selectedFile = ref<File | null>(null);
+const previewUrl = ref<string | null>(null);
 const isUploading = ref(false); // 圖片上傳 loading
 
 const emailRules = [
-  (v) => !!v || "Email 為必填欄位",
-  (v) => /.+@.+\..+/.test(v) || "Email 格式不正確",
+  (v: string) => !!v || "Email 為必填欄位",
+  (v: string) => /.+@.+\..+/.test(v) || "Email 格式不正確",
 ];
 const passwordRules = [
-  (v) => !!v || "密碼為必填欄位",
-  (v) => (v && v.length >= 6) || "密碼長度需至少 6 個字元",
+  (v: string) => !!v || "密碼為必填欄位",
+  (v: string) => (v && v.length >= 6) || "密碼長度需至少 6 個字元",
 ];
 const confirmPasswordRules = [
-  (v) => !!v || "確認密碼為必填欄位",
-  (v) => v === regFormData.value.password || "兩次輸入的密碼不一致",
+  (v: string) => !!v || "確認密碼為必填欄位",
+  (v: string) => v === regFormData.value.password || "兩次輸入的密碼不一致",
 ];
 
 // 處理檔案選擇與預覽
-const handleFileChange = (files) => {
-  // Vuetify 3 file-input 有時回傳陣列，有時是 Event，需注意版本
-  // 這裡假設是直接綁定 modelValue (陣列)
+// v-file-input 的 update:modelValue：單選時是 File，multiple 時是陣列，清除時為 null / 空陣列
+const handleFileChange = (files: File | File[] | null | undefined) => {
   const file = Array.isArray(files) ? files[0] : files;
 
   if (file) {
@@ -153,15 +156,12 @@ const uploadImage = async () => {
   formData.append("files", selectedFile.value); // 這裡的 'files' 必須對應後端接收的參數名
 
   try {
-    const response = await axios.post("/User/images", formData);
+    const response = await axios.post<{ imageUrls?: string[] }>("/User/images", formData);
 
     // 將後端回傳的圖片網址存到表單資料中，準備跟著註冊一起送出
-    if (
-      response.data &&
-      response.data.imageUrls &&
-      response.data.imageUrls.length > 0
-    ) {
-      regFormData.value.imageUrl = response.data.imageUrls[0];
+    const imageUrl = response.data?.imageUrls?.[0];
+    if (imageUrl) {
+      regFormData.value.imageUrl = imageUrl;
 
       Swal.fire({
         title: "圖片上傳成功！",
@@ -175,7 +175,7 @@ const uploadImage = async () => {
     Swal.fire({
       icon: "error",
       title: "上傳失敗",
-      text: error.response?.data?.message || "請檢查網路狀態或圖片大小",
+      text: apiErrorMessage(error, "請檢查網路狀態或圖片大小"),
     });
   } finally {
     isUploading.value = false;
@@ -184,6 +184,7 @@ const uploadImage = async () => {
 
 const handleRegister = async () => {
   // 先驗證表單
+  if (!regFormRef.value) return;
   const { valid } = await regFormRef.value.validate();
   if (!valid) return;
 
@@ -194,8 +195,7 @@ const handleRegister = async () => {
       showWelcomeDialog.value = true;
     }
   } catch (error) {
-    const errorMsg =
-      error.response?.data?.message || "註冊發生錯誤，請稍後再試";
+    const errorMsg = apiErrorMessage(error, "註冊發生錯誤，請稍後再試");
     Swal.fire({
       icon: "error",
       title: "註冊失敗",
@@ -239,10 +239,7 @@ const handleForgotPassword = async () => {
     step.value = 0;
     forgotPasswordEmail.value = ""; // 清空欄位
   } catch (error) {
-    let errorMsg = "請稍後再試";
-    if (error.response && error.response.data && error.response.data.message) {
-      errorMsg = error.response.data.message;
-    }
+    const errorMsg = apiErrorMessage(error);
     Swal.fire({
       icon: "error",
       title: "發送失敗",
