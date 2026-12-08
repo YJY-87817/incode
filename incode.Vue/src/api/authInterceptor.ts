@@ -1,5 +1,14 @@
 import Swal from "sweetalert2";
+import type { AxiosError, AxiosInstance } from "axios";
 import { useAuthStore } from "@/stores/users/auth.js";
+
+/** 只需要 interceptors，測試可以傳入假的物件 */
+type InterceptableInstance = Pick<AxiosInstance, "interceptors">;
+
+export interface AuthInterceptorOptions {
+  /** 未登入時也導向登入頁（全域 axios 使用） */
+  redirectWhenAnonymous?: boolean;
+}
 
 let expiredNoticeShown = false;
 
@@ -12,10 +21,13 @@ let expiredNoticeShown = false;
  *
  * 錯誤一律繼續往外拋，元件自己的 catch 仍會收到。
  */
-export function installAuthInterceptor(instance, { redirectWhenAnonymous = false } = {}) {
+export function installAuthInterceptor(
+  instance: InterceptableInstance,
+  { redirectWhenAnonymous = false }: AuthInterceptorOptions = {},
+): void {
   instance.interceptors.response.use(
     (response) => response,
-    async (error) => {
+    async (error: AxiosError) => {
       if (error?.response?.status === 401) {
         await handleUnauthorized(redirectWhenAnonymous);
       }
@@ -24,7 +36,7 @@ export function installAuthInterceptor(instance, { redirectWhenAnonymous = false
   );
 }
 
-async function handleUnauthorized(redirectWhenAnonymous) {
+async function handleUnauthorized(redirectWhenAnonymous: boolean): Promise<void> {
   const authStore = useAuthStore();
   const wasAuthenticated = authStore.isAuthenticated;
 

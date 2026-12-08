@@ -1,6 +1,6 @@
 import { computed, ref } from "vue";
 import Swal from "sweetalert2";
-import apiClient from "@/api/request.js";
+import apiClient from "@/api/request";
 import { CONTENT_TYPES, useForumStore } from "@/stores/forumStore.js";
 import { useLoginGuardAlert } from "@/composables/useLoginGuardAlert";
 

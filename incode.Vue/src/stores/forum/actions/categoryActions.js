@@ -1,4 +1,4 @@
-import apiClient from "@/api/request.js";
+import apiClient from "@/api/request";
 import { fetchUserAvatarFromProfile } from "@/stores/forum/avatars.js";
 import { normalizeCategory } from "@/stores/forum/normalizers.js";
 

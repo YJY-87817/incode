@@ -337,7 +337,8 @@ Razor MVC，只有管理員可進入。主要頁面：會員（`Member`）、論
 src/
 ├── main.js / App.vue         進入點；App 掛載時呼叫 authStore.checkAuth()
 ├── router/index.js           路由（除首頁外全部 () => import() 延遲載入；requiresAuth 守衛）
-├── api/                      request.js (apiClient)、pointClient.js、authInterceptor.js、各模組 API
+├── api/                      request.ts (apiClient)、pointClient.ts、authInterceptor.ts、各模組 API（TypeScript）
+├── types/                    後端 API 回應 / 請求的型別（對照後端 Dtos/）
 ├── stores/                   Pinia：chatStore、forumStore、point/*、pointshop/cartStore、users/auth|user
 ├── views/                    路由頁面（依模組分資料夾）
 ├── components/               layout / common / chat / contents / point / pointshop / users

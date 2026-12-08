@@ -4,7 +4,7 @@
 // Actions (辦事員)：負責去外面（API/資料庫）把資料搬回來放進保險箱。
 import { defineStore } from "pinia";
 // import axios from "axios";
-import service from "@/api/pointClient.js";
+import service from "@/api/pointClient";
 
 export const usePointStore = defineStore("usePoint", {
   state: () => ({

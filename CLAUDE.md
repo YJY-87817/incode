@@ -646,6 +646,23 @@ incode/
       Material Kit 的 `$primary`、標題顏色設定在 `src/assets/scss/material-kit/custom/_variables.scss`；
       元件中寫死的藍綠色系（`#145369`、`#86b0bd`、`#fff0dd`、聊天的藍色等）全部改為 `var(--incode-*)`
 
+57. 前端 ESLint 修復與 TypeScript 導入（第一階段）：
+    - **ESLint**：ESLint 9 不讀 `.eslintrc.cjs`，`npm run lint` 一直無法執行。改為 flat config `incode.Vue/eslint.config.mjs`
+      （規則同原本：`eslint:recommended` + `vue/flat/essential`；格式交給 Prettier，`npm run format`），CI 前端 job 加上 lint。
+      修正 lint 找到的問題：`UserPost.vue` 下載內文失敗時 catch 引用 try 內的 `targetUrl`（ReferenceError，整個「我的文章」列表載入失敗）、
+      `InteractionButtons.vue` 重複宣告 5 個 props、`QuickReplyBox.vue` 沒有作用的 `<transition>`、未使用的變數 / import 與空的 `chatStore.sendUserMessage` / `uploadImage`
+    - **TypeScript 基礎設定**：`typescript` 6.0、`vue-tsc`、`@vue/tsconfig`、`typescript-eslint`；`jsconfig.json` → `tsconfig.json`
+      （`allowJs`、`checkJs: false`：只檢查 `.ts` 與 `lang="ts"` 的 `.vue`，以 strict 檢查），`npm run typecheck`，CI 加上 Type check。
+      之後新檔案用 TS 寫，既有元件修改時再逐步轉換
+    - **API 層改為 TS**：`src/api/*` 全部改為 `.ts`，回應 / 請求型別放 `src/types/`（`ResultDto<T>`、`PagedResult<T>`、論壇 / 互動 / 電影 / 商城 DTO，對照後端 `Dtos/`）；
+      `apiClient` 以 `ApiClient` 介面描述「攔截器回傳 body」。依後端實際回應簡化 `contentInteractionApi`：
+      原本猜測 8 種陣列包裝、大寫 / snake_case 欄位，最佳解答查詢依序試 3 個其實是同一支的端點、失敗再查互動分類與互動紀錄比對
+      （後端的互動紀錄沒有委託 ID，比對永遠不成立）→ 改為只查 `best-answer/{id}`，失敗時回傳 fallback（行為不變）。
+      刪除沒有呼叫端的 `getCategories`、`getInteractions`、`like` / `bookmark` / `block` / `hide`、`getBestAnswerContentId`，
+      以及打錯端點、從未生效的 `imageApi.deleteImage` / `deleteMultipleImages` / `uploadMultipleImages`。新增 `contentInteractionApi.test.ts`、`imageApi.test.ts`
+    - 選最佳解答成功的回應是 `data.bestContentId` / `bestUserId`（型別 `SelectBestAnswerData`），`InteractionButtons.vue` 讀的 `rewardedUserId` 不存在，
+      目前沒有元件使用該值，暫不修改
+
 ## 全專案檢查結果（2026-11）
 
 點數商城以外的前後端模組已全部檢查過。🔴 1～5、6（金鑰已撤銷）、7～25 已修正（見修正紀錄 6～9、12～29、38）。

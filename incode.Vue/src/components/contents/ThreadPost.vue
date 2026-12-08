@@ -306,7 +306,7 @@
 import { ref, computed, onMounted, watch, nextTick } from "vue";
 import { useRouter } from "vue-router";
 import HtmlIframe from "@/components/common/HtmlIframe.vue";
-import contentApi from "@/api/contentApi.js";
+import contentApi from "@/api/contentApi";
 import { CONTENT_TYPES, useForumStore } from "@/stores/forumStore.js";
 import { useLoginGuardAlert } from "@/composables/useLoginGuardAlert";
 import InteractionButtons from "@/components/contents/InteractionButtons.vue";

@@ -2,7 +2,7 @@
 import { computed, nextTick } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { CONTENT_TYPES, useForumStore } from "@/stores/forumStore";
-import apiClient from "@/api/request.js";
+import apiClient from "@/api/request";
 import { useForumPost } from "@/composables/useForumPost";
 
 const forumStore = useForumStore();

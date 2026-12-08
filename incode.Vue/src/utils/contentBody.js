@@ -1,4 +1,4 @@
-import apiClient from "@/api/request.js";
+import apiClient from "@/api/request";
 
 export const getContentBaseUrl = () =>
   (apiClient.defaults?.baseURL || "").replace(/\/api$/, "");

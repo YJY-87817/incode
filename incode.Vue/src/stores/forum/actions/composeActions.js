@@ -1,4 +1,4 @@
-import contentApi from "@/api/contentApi.js";
+import contentApi from "@/api/contentApi";
 import { useAuthStore } from "@/stores/users/auth.js";
 import { CONTENT_TYPES } from "@/stores/forum/constants.js";
 import { clearTopicPageCache } from "@/stores/forum/topicQuery.js";

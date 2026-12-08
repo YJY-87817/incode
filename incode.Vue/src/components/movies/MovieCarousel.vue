@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { getRecentMovies } from "@/api/movieApi.js";
+import { getRecentMovies } from "@/api/movieApi";
 import {
   formatReleaseDate,
   releaseLabel,

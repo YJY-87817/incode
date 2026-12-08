@@ -4,7 +4,7 @@ import { useRoute } from "vue-router";
 import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
 import DefaultFooter from "@/components/layout/FooterCentered.vue";
 import TmdbAttribution from "@/components/movies/TmdbAttribution.vue";
-import { getMovie } from "@/api/movieApi.js";
+import { getMovie } from "@/api/movieApi";
 import {
   formatReleaseDate,
   formatRuntime,

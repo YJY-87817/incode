@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import service from "@/api/pointClient.js";
+import service from "@/api/pointClient";
 
 export const useTaskStore = defineStore("task", {
   state: () => ({

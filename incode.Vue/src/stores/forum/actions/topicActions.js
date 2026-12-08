@@ -1,4 +1,4 @@
-import contentApi from "@/api/contentApi.js";
+import contentApi from "@/api/contentApi";
 import { parseBodyContent, toAbsoluteUrl } from "@/utils/contentBody.js";
 import { normalizeRichContent } from "@/utils/sanitizeHtml.js";
 import { resolveAuthorAvatar } from "@/stores/forum/avatars.js";

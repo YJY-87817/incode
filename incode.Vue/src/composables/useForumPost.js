@@ -1,6 +1,6 @@
 import { CONTENT_TYPES, useForumStore } from "@/stores/forumStore";
 import { useLoginGuardAlert } from "@/composables/useLoginGuardAlert";
-import contentApi from "@/api/contentApi.js";
+import contentApi from "@/api/contentApi";
 import Swal from "sweetalert2";
 
 /**

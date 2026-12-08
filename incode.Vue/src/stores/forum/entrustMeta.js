@@ -1,4 +1,4 @@
-import apiClient from "@/api/request.js";
+import apiClient from "@/api/request";
 import { entrustMissionByContentCache, entrustMissionByContentPending } from "@/stores/forum/caches.js";
 
 export const normalizeEntrustMissionMeta = (detail = {}) => {

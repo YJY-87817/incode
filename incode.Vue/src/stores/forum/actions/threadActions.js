@@ -1,5 +1,5 @@
-import contentApi from "@/api/contentApi.js";
-import contentInteractionApi from "@/api/contentInteractionApi.js";
+import contentApi from "@/api/contentApi";
+import contentInteractionApi from "@/api/contentInteractionApi";
 import { toAbsoluteUrl } from "@/utils/contentBody.js";
 import { normalizeRichContent } from "@/utils/sanitizeHtml.js";
 import { resolveAuthorAvatar } from "@/stores/forum/avatars.js";
@@ -360,7 +360,6 @@ export const threadActions = {
         const resolvedBestAnswer =
           await contentInteractionApi.getBestAnswerResolution({
             entrustMissionId: entrustMissionMeta.entrustMissionId,
-            threadContentId,
             fallbackBestAnswerContentId:
               entrustMissionMeta.bestAnswerContentId ??
               cachedBestAnswerContentId,

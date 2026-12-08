@@ -8,7 +8,7 @@ import { Extension } from "@tiptap/core";
 // ProseMirror 一律從 @tiptap/pm 匯入，確保與 Tiptap 使用同一份（instanceof NodeSelection 才會成立）
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { ref, watch, nextTick, onBeforeUnmount } from "vue";
-import { uploadImage } from "@/api/imageApi.js";
+import { uploadImage } from "@/api/imageApi";
 import Cropper from "cropperjs";
 import "cropperjs/dist/cropper.css";
 

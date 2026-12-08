@@ -1,4 +1,4 @@
-import apiClient from "@/api/request.js";
+import apiClient from "@/api/request";
 import { toAbsoluteUrl } from "@/utils/contentBody.js";
 import { userAvatarCache, userAvatarPending } from "@/stores/forum/caches.js";
 

@@ -12,8 +12,8 @@
   （**不要在程式中寫死後端網址**，一律讀這兩個變數；正式環境以 `.env.production` 覆寫）
 - 登入：後端 Cookie 驗證，axios 必須帶 `withCredentials: true`
   - 全域 `axios`：`main.js` 設定 `axios.defaults.withCredentials` / `baseURL`
-  - `src/api/request.js` 的 `apiClient`、`src/api/pointClient.js`：`axios.create` 建立時就複製預設值，所以自己設定了 `withCredentials: true`
-  - 401 處理統一在 `src/api/authInterceptor.js`（三個 axios 都有安裝；**新增 axios 實例時也要 `installAuthInterceptor()`**）：
+  - `src/api/request.ts` 的 `apiClient`（回應攔截器直接回傳 body，型別以 `ApiClient` 描述：`apiClient.get<T>()` 回傳 `Promise<T>`）、`src/api/pointClient.ts`：`axios.create` 建立時就複製預設值，所以自己設定了 `withCredentials: true`
+  - 401 處理統一在 `src/api/authInterceptor.ts`（三個 axios 都有安裝；**新增 axios 實例時也要 `installAuthInterceptor()`**）：
     已登入狀態收到 401 → 清除登入狀態、提示「登入已逾時」並導向登入頁（`?redirect=` 回原頁）；
     未登入時全域 axios 導向登入頁，`apiClient` / `pointClient` 只把錯誤拋給呼叫端
 - **色票**：`src/assets/css/theme.css` 定義 `--incode-light` / `--incode-accent` / `--incode-primary` / `--incode-dark` 與深淺色（依用途命名；半透明用 `rgba(var(--incode-xxx-rgb), 0.3)`），
@@ -26,7 +26,7 @@
 - **任務**：只有平台任務可以「接取」（`taskStore.claimTask`）；委託任務是到討論串回覆，由委託人選最佳解答
 - **論壇編輯器**：`components/contents/TiptapEditor.vue`（Tiptap 3）。ProseMirror 相關 import 一律用 `@tiptap/pm/*`，
   不要直接 import `prosemirror-*`（版本不同時 `instanceof` 會失效）；StarterKit 已內含 Underline / Link，不要重複加入
-- **電影（TMDB）**：首頁 `MovieCarousel.vue` 與 `/movie/:id`（`MovieDetailView.vue`）只呼叫後端 `api/MovieApi/*`（`api/movieApi.js`），不要在前端直接打 TMDB 或放 Token。
+- **電影（TMDB）**：首頁 `MovieCarousel.vue` 與 `/movie/:id`（`MovieDetailView.vue`）只呼叫後端 `api/MovieApi/*`（`api/movieApi.ts`），不要在前端直接打 TMDB 或放 Token。
   圖片網址由 `utils/movie.js` 的 `tmdbImage(path, size)` 組成（後端只回相對路徑）；頁面要保留 `TmdbAttribution.vue` 的標示（TMDB 官方 logo + 聲明文字，條款要求）
 - **路由**：新頁面一律 `component: () => import("@/views/...")` 延遲載入（只有首頁直接 import）
 - 論壇內文以 `components/common/HtmlIframe.vue` 顯示（sandbox 固定為 `allow-same-origin allow-popups allow-popups-to-escape-sandbox`）。
@@ -49,10 +49,11 @@ src/
 ├── plugins/vuetifyIcons.js  Vuetify 用到的 MDI 圖示（SVG）
 ├── router/index.js
 ├── api/                    後端 API 呼叫
-│   ├── request.js          共用 axios (apiClient，baseURL = VITE_API_BASE_URL)
-│   ├── authInterceptor.js  所有 axios 共用的 401 處理
-│   ├── pointClient.js      點數模組用的 axios (baseURL = VITE_BASE_URL，呼叫路徑自帶 /api)
-│   └── contentApi.js / contentInteractionApi.js / imageApi.js / pointShopApi.js
+│   ├── request.ts          共用 axios (apiClient，baseURL = VITE_API_BASE_URL，回傳 body)
+│   ├── authInterceptor.ts  所有 axios 共用的 401 處理
+│   ├── pointClient.ts      點數模組用的 axios (baseURL = VITE_BASE_URL，呼叫路徑自帶 /api)
+│   └── contentApi.ts / contentInteractionApi.ts / imageApi.ts / movieApi.ts / pointShopApi.ts
+├── types/                  API 型別：api.ts（ResultDto<T>、PagedResult<T>）、contents / movies / pointShop（對照後端 Dtos/）
 ├── stores/                 Pinia
 │   ├── chatStore.js / forumStore.js   forumStore 只放 state / getters，actions 與輔助函式在 forum/
 │   ├── forum/              論壇 store 的輔助模組（caches 快取 Map、topicQuery、bestAnswerCache、contentHtml、avatars、normalizers、entrustMeta、constants）
@@ -86,7 +87,7 @@ src/
 |---|---|
 | `views/pointshop/` | `ProductView`（商品列表 / 詳情的父頁）、`OrderView`、`CheckoutView` |
 | `components/pointshop/` | `Cart`、`ProductGrid`、`ProductCard`、`ProductDetail`、`FilterPanel`、`OrderList`、`OrderItem`、`FilterOrder`、`CheckoutCart`、`CheckoutForm` |
-| `api/pointShopApi.js` | API 呼叫 |
+| `api/pointShopApi.ts` | API 呼叫（型別在 `types/pointShop.ts`） |
 | `stores/pointshop/cartStore.js` | 購物車 (persist)；`addToCart` / `updateQuantity` 不超過庫存；`syncWithProducts` 以最新商品資料同步 |
 | `utils/pointShopSwal.js` | SweetAlert 共用設定與 `alertSuccess` / `alertError` / `alertWarning` / `confirmDialog` |
 | `utils/pointShopUtils.js` | `productImageUrl`、`ORDER_STATUS`、`validateShipping`、日期格式、`ensureOk` / `errorText` / `isBusinessError` |
@@ -113,11 +114,13 @@ src/
 - **TypeScript（逐步導入中）**：`tsconfig.json`（`@vue/tsconfig` + `allowJs`），`npm run typecheck`（`vue-tsc --noEmit`，CI 會執行）。
   只檢查 `.ts` 與 `<script setup lang="ts">` 的 `.vue`（strict），`.js` 與 JS 的 `.vue` 不檢查（`checkJs: false`），兩者可以互相 import。
   **新檔案用 TS 寫**；修改既有元件時可以順手改成 `lang="ts"`，不要一次大量轉換。ESLint 對 `.ts` 另外套用 `typescript-eslint` recommended。
+  `src/api/` 已全部改為 TS，API 型別在 `src/types/`（對照後端 `Dtos/`，後端輸出 camelCase，**不要再寫大寫開頭 / snake_case 的欄位備援**）；
+  改後端 DTO 時同步修改這裡。import TS 檔不要寫 `.js` 副檔名（`@/api/request`），Vite 只在 TS 檔內才會把 `.js` 對應到 `.ts`。
+  `typescript` 固定在 6.0.x（`typescript-eslint` 支援到 6.0；TypeScript 7 是原生版，vue-tsc 尚未支援）
 - 單元測試：`npm test`（Vitest + jsdom，測試檔與原始檔同資料夾 `*.test.js` / `*.test.ts`；涵蓋 sanitizeHtml、safeChatHtml、pointShopUtils、authInterceptor），CI 會執行。`toSafeHtml` 已從 `ChatWidget.vue` 抽到 `utils/safeChatHtml.js`。曾以 Playwright（環境內建 Chromium）+ 攔截 API 回應的方式做瀏覽器冒煙測試
 
 ## 已知問題
 
-- `src/api/imageApi.js` 的 `deleteImage` 呼叫 `/image`，後端實際是 `DELETE /api/images/delete?path=`（且僅限後台管理員），目前無作用。
 - 匯入路徑請與實際檔名大小寫一致（Windows / macOS 不分大小寫，但 Linux build 會失敗）。
 - 完整問題清單見根目錄 `CLAUDE.md` 的「全專案檢查結果」。
 

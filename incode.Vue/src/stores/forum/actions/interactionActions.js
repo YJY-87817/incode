@@ -1,4 +1,4 @@
-import contentInteractionApi from "@/api/contentInteractionApi.js";
+import contentInteractionApi from "@/api/contentInteractionApi";
 import { useAuthStore } from "@/stores/users/auth.js";
 import { interactionInitPending } from "@/stores/forum/caches.js";
 import { extractUserInteractions, toInteractionCategoryId } from "@/stores/forum/normalizers.js";

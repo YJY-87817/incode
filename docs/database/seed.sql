@@ -53,7 +53,7 @@ SET IDENTITY_INSERT [point_type_definition] OFF;
 
 -- -----------------------------------------------------------------------------
 -- 1-3. 論壇互動分類 interaction_category
---      前端以 ID 呼叫：1 = 按讚、2 = 隱藏、3 = 收藏、4 = 檢舉 (incode.Vue/src/api/contentInteractionApi.js)
+--      前端以 ID 呼叫：1 = 按讚、2 = 隱藏、3 = 收藏、4 = 檢舉 (incode.Vue/src/types/contents.ts 的 MemberInteractionCategoryId)
 --      後端以 ID 1 判斷按讚任務，以名稱 best_answer 找最佳解答分類
 -- -----------------------------------------------------------------------------
 SET IDENTITY_INSERT [interaction_category] ON;
