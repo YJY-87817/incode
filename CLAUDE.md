@@ -738,6 +738,22 @@ incode/
     - 頁尾（`FooterCentered.vue`）預設的 About Us / FAQ / Contact Us 連到套版作者網站，改為預設不顯示（保留 `links` 參數）
     - 測試：`utils/missionDisplay.test.ts`；以 Playwright 攔截 API 實測任務分頁（真實資料、搜尋、沒有符合 / 沒有任務的訊息、查看詳情）、`/usersettings` 導向、頁尾，沒有 JS 錯誤
 
+65. 論壇重寫（第 1 批：列表頁）。論壇分 4 批以新版取代（同一個 `/forum` 網址，每批都可以使用）：① 列表頁 ② 發文 / 回覆 / 編輯（含委託）的新編輯器
+    ③ 討論串頁（回覆、留言、按讚 / 收藏） ④ 打賞、最佳解答、檢舉，之後 `/forum/:id` 換成新版並刪除舊論壇程式。這一批：
+    - `/forum` 改為新版列表頁 `views/contents/ForumHomeView.vue`（重新設計，`lang="ts"`）：分類（桌面版側欄的樹狀清單、手機版一排標籤）、排序（最新發佈 / 最新回覆 / 最多回覆 / 最多按讚）、分頁，
+      **條件放在網址**（`?category=&sort=&page=`，可分享、上一頁會回到原本的條件；不合法的值用預設值，頁碼超過最後一頁時回到最後一頁）。
+      狀態在 `stores/contents/topicListStore.ts`（不 persist，請求序號只採用最後一次回應）；卡片 `components/contents/forum/TopicCard.vue`（分類、熱門、委託、回文標示、摘要、縮圖、作者大頭貼、相對時間、回覆數、按讚）、
+      分類 `CategoryNav.vue`；工具 `utils/forumCategories.ts`（父子分類樹，父分類不存在或循環的舊資料也能顯示）、`utils/relativeTime.ts`
+    - 過渡期：`/forum/:id` 仍是舊版 `ForumView.vue`；「發佈新主題」沿用舊版編輯視窗 `NewTopicModal`（帶入目前的分類）與草稿側欄（顯示判斷抽到 `composables/useForumDraftSidebar.ts`，新舊頁面共用），
+      發文成功後新版列表重新載入；舊版詳情頁的分類按鈕改為帶 `?category=` 回到新版列表，「返回列表」從列表進來時回到上一頁（保留分類 / 排序 / 頁碼）。
+      網址的分類不存在或已停用時顯示「找不到這個分類」
+    - 後端 `GET api/ContentApi` 的每一筆新增 `excerpt`（內文純文字前 150 字）、`thumbnailUrl`（內文第一張圖，只接受站內路徑或 http(s)）、`authorAvatarUrl`、`lastReplyUserAvatarUrl`，
+      並填入登入者自己的 `myInteractions`（原本一律 false）。舊版列表原本對每一篇另外下載內文 HTML 與作者個人資料（每頁 20 個以上的請求），新版只要一個。
+      摘要由 `ContentExcerpt.FromHtml` 產生（移除 script / style 與標籤、解碼 HTML 實體、不切斷 emoji），內文檔只寫一次（編輯會寫新檔），所以依檔案路徑快取 6 小時（`IMemoryCache`）；
+      讀檔用 `UploadStorage.ReadTextAsync`（UploadRoot → 舊的 wwwroot），檔案不存在時摘要為空。欄位只有新增，舊版前端不受影響
+    - 測試：後端 `ContentExcerptTests`、`ForumListApiTests`（摘要 / 縮圖 / 大頭貼、截斷、`myInteractions` 登入與匿名）；前端 `forumCategories.test.ts`、`relativeTime.test.ts`；
+      以 Playwright 攔截 API 實測列表、分頁、分類（空分類訊息）、上一頁、排序、不合法的網址參數、連到舊版討論串與返回列表、不存在的分類、手機版、按讚 / 取消按讚、發佈新主題（帶入分類），沒有 JS 錯誤
+
 ## 全專案檢查結果（2026-11）
 
 點數商城以外的前後端模組已全部檢查過。🔴 1～5、6（金鑰已撤銷）、7～25 已修正（見修正紀錄 6～9、12～29、38）。

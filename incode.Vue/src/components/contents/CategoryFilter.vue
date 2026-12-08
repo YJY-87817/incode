@@ -36,7 +36,8 @@ const handleSelectCategory = (categoryId) => {
   const isDetailPage = Boolean(route.params?.id);
   forumStore.selectCategory(categoryId, { clearSearch: isDetailPage });
   if (isDetailPage) {
-    router.push({ name: "forum" });
+    // 列表頁（新版 ForumHomeView）以網址的 category 篩選
+    router.push({ name: "forum", query: categoryId ? { category: String(categoryId) } : {} });
   }
 };
 

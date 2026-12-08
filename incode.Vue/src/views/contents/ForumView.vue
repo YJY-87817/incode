@@ -1,8 +1,8 @@
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { CONTENT_TYPES, useForumStore } from "@/stores/forumStore";
-import { useForumPost } from "@/composables/useForumPost";
+import { useDraftSidebar } from "@/composables/useForumDraftSidebar";
 import { useLoginGuardAlert } from "@/composables/useLoginGuardAlert";
 
 // 組件導入
@@ -20,45 +20,11 @@ const { ensureLoggedIn } = useLoginGuardAlert();
 // ========== 狀態和路由配置 ==========
 const forumStore = useForumStore();
 const route = useRoute();
-const { hasDraftContent } = useForumPost();
 const isFabPinned = ref(false);
 let navbarObserver = null;
 
-const hasExpandedDraft = computed(() =>
-  (forumStore.drafts || []).some((draft) => !draft.isMinimized),
-);
-
-const isCommentLikeDraft = (draft) => {
-  const type = draft?.contentType;
-  return type === CONTENT_TYPES.COMMENT || type === CONTENT_TYPES.COMMENT_REPLY;
-};
-
-const getDraftExtraValues = (draft) => {
-  if (!draft?.showEntrustMission) return [];
-  const data = draft?.entrustMission || {};
-  return [
-    data.title,
-    data.detail,
-    data.rewardPoints,
-    data.category,
-    data.deadline,
-  ];
-};
-
-const hasVisibleDraftContent = (draft) => {
-  const titleToCheck = isCommentLikeDraft(draft) ? "" : draft.title;
-  return hasDraftContent(titleToCheck, draft.body, getDraftExtraValues(draft));
-};
-
-const shouldShowSidebar = computed(() => {
-  const drafts = forumStore.drafts || [];
-  // 檢查是否有展開的編輯器或有內容的最小化草稿
-  const hasExpandedEditor = drafts.some((d) => !d.isMinimized);
-  const hasMinimizedWithContent = drafts.some(
-    (d) => d.isMinimized && hasVisibleDraftContent(d),
-  );
-  return hasExpandedEditor || hasMinimizedWithContent;
-});
+// 草稿側欄的顯示判斷與新版列表頁共用
+const { hasExpandedDraft, shouldShowSidebar } = useDraftSidebar();
 
 const tryScrollToPendingTarget = async () => {
   const targetId = forumStore.pendingScrollTargetId;
