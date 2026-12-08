@@ -1,9 +1,10 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from "vue";
 import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
-import axios from "axios";
+import axios, { isAxiosError } from "axios";
 import Swal from "sweetalert2";
 import { RECHARGE_ORDER_KEY } from "@/utils/rechargeOrder";
+import type { EcpayFormFields } from "@/types/point";
 
 // 後端一律以「金額 × 10」給點（無贈點），方案的點數由金額計算，與實際入帳一致
 const exchangeRate = 10;
@@ -16,8 +17,9 @@ const plans = ref(
 );
 
 // 狀態控制
-const selectedPlan = ref(2); // 預設選中熱門方案
-const customAmount = ref(null);
+const selectedPlan = ref<number | "custom">(2); // 預設選中熱門方案
+// 數字輸入框的 v-model：清空時為空字串
+const customAmount = ref<number | "" | null>(null);
 const isLoading = ref(false);
 // 自訂金額範圍（與後端 PointRechargeDTO 的 [Range] 一致）
 const MIN_AMOUNT = 10;
@@ -56,7 +58,7 @@ const isSubmitDisabled = computed(() => {
 });
 
 // 方法
-const selectPlan = (id) => {
+const selectPlan = (id: number) => {
   selectedPlan.value = id;
   customAmount.value = null;
 };
@@ -66,7 +68,7 @@ const handleCheckout = async () => {
   if (isSubmitDisabled.value) return;
 
   // 1. 彈出緩衝提示 (倒數 3 秒)
-  let timerInterval;
+  let timerInterval: ReturnType<typeof setInterval> | undefined;
   const result = await Swal.fire({
     title: "安全跳轉中...",
     html: "正在為您加密連接綠界金流系統，請稍候 <b>3</b> 秒。",
@@ -74,10 +76,10 @@ const handleCheckout = async () => {
     timerProgressBar: true,
     didOpen: () => {
       Swal.showLoading();
-      const timer = Swal.getHtmlContainer().querySelector("b");
+      const timer = Swal.getHtmlContainer()?.querySelector("b");
       timerInterval = setInterval(() => {
-        const secondsLeft = Math.ceil(Swal.getTimerLeft() / 1000);
-        timer.textContent = secondsLeft;
+        const secondsLeft = Math.ceil((Swal.getTimerLeft() ?? 0) / 1000);
+        if (timer) timer.textContent = String(secondsLeft);
       }, 100);
     },
     willClose: () => {
@@ -96,7 +98,7 @@ const handleCheckout = async () => {
         paymentMethod: "credit",
       };
 
-      const res = await axios.post(
+      const res = await axios.post<EcpayFormFields>(
         `${import.meta.env.VITE_API_BASE_URL}/PointRechargeApi/recharge`,
         payload,
         { withCredentials: true },
@@ -134,8 +136,9 @@ const handleCheckout = async () => {
         title: "支付失敗",
         // 後端驗證失敗（例如金額超出範圍）時顯示後端訊息
         text:
-          err.response?.data?.errors?.CashAmount?.[0] ||
-          err.response?.data?.message ||
+          (isAxiosError(err) &&
+            (err.response?.data?.errors?.CashAmount?.[0] ||
+              err.response?.data?.message)) ||
           "無法啟動支付流程，請檢查網路或聯繫客服",
         confirmButtonColor: "var(--incode-dark)",
         customClass: { confirmButton: "text-white" },

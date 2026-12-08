@@ -100,3 +100,19 @@ export interface ClaimMissionData {
   missionId: number;
   status: string;
 }
+
+/** 後端 RechargeOrderStatusDto（GET api/PointRechargeApi/order/{orderNo}） */
+export interface RechargeOrderStatus {
+  orderNo: string;
+  /** pending（尚未收到綠界通知）、success（已加點）、failed（付款失敗 / 取消） */
+  status: string | null;
+  cashAmount: number;
+  pointsGranted: number;
+  createdAt: IsoDateTime | null;
+}
+
+/**
+ * POST api/PointRechargeApi/recharge 的回應：送往綠界的表單欄位
+ * （後端 Dictionary，鍵名維持綠界規定的大小寫）
+ */
+export type EcpayFormFields = Record<string, string> & { MerchantTradeNo: string };

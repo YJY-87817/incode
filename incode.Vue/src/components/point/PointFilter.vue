@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { usePointStore } from "@/stores/point/pointStore";
 const store = usePointStore();
 

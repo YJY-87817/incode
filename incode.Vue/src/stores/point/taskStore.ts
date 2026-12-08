@@ -47,8 +47,6 @@ export interface EntrustRow {
 
 export type TaskTab = "mission" | "entrust";
 
-type TaskRow = MissionRow | EntrustRow;
-
 const DAY_MS = 1000 * 60 * 60 * 24;
 
 /** 委託任務依截止日期篩選：距離截止還有幾天 */
@@ -66,10 +64,7 @@ const matchesDeadline = (
   return true;
 };
 
-const isMissionRow = (row: TaskRow): row is MissionRow => "reward" in row;
-
-const urgentRank = (row: TaskRow): number =>
-  !isMissionRow(row) && row.urgent ? 1 : 0;
+const urgentRank = (row: EntrustRow): number => (row.urgent ? 1 : 0);
 
 export const useTaskStore = defineStore("task", {
   state: () => ({
@@ -122,78 +117,6 @@ export const useTaskStore = defineStore("task", {
       "14 天以上",
     ],
 
-    filteredList: (state): TaskRow[] => {
-      const isMission = state.activeTab === "mission";
-      const source: TaskRow[] =
-        state.activeTab === "mission" ? state.missions : state.entrustMissions;
-
-      let result = [...source];
-
-      // 搜尋
-      if (state.searchQuery.trim()) {
-        const q = state.searchQuery.toLowerCase().trim();
-        result = result.filter((item) =>
-          (item.title || "").toLowerCase().includes(q),
-        );
-      }
-
-      // 類別
-      if (state.selectedCategory !== "全部") {
-        result = result.filter(
-          (item) => item.category === state.selectedCategory,
-        );
-      }
-
-      // 難度（僅 mission 適用）
-      if (isMission && state.selectedDifficulty !== "不限難度") {
-        result = result.filter(
-          (item) => isMissionRow(item) && item.difficulty === state.selectedDifficulty,
-        );
-      }
-
-      if (state.selectedDuration !== "不限時間") {
-        const now = new Date();
-        result = result.filter((item) =>
-          isMissionRow(item)
-            ? // 平台任務：匹配字串 (如 "1-3 天")
-              item.duration === state.selectedDuration
-            : // 委託任務：根據 deadline 日期計算
-              matchesDeadline(item.rawDeadline, state.selectedDuration, now),
-        );
-      }
-
-      const reward = (row: TaskRow) => (isMissionRow(row) ? row.reward : row.price) || 0;
-      const popularity = (row: TaskRow) =>
-        (isMissionRow(row) ? row.participants : row.applicants) ?? 0;
-      const featured = (row: TaskRow) => (isMissionRow(row) && row.featured ? 1 : 0);
-
-      // 排序（統一處理欄位差異）
-      return [...result].sort((a, b) => {
-        // 1. 獎勵/價格排序
-        if (state.sortOption === "reward") {
-          return reward(b) - reward(a);
-        }
-
-        // 2. 人氣排序
-        if (state.sortOption === "popular") {
-          return popularity(b) - popularity(a);
-        }
-
-        // 3. 緊急程度排序 (委託模式限定)
-        if (state.sortOption === "urgent") {
-          return urgentRank(b) - urgentRank(a);
-        }
-
-        // 4. 預設排序 (精選優先，其次 ID 倒序)
-        if (featured(a) !== featured(b)) {
-          return featured(b) - featured(a);
-        }
-
-        // 確保 ID 比較時型別正確
-        return Number(b.id || 0) - Number(a.id || 0);
-      });
-    },
-
     filteredMissions: (state): MissionRow[] => {
       let result = [...(state.missions || [])];
 
@@ -238,7 +161,7 @@ export const useTaskStore = defineStore("task", {
       });
     },
 
-    // 2. 委託任務專用過濾
+    // 委託任務專用過濾
     filteredEntrusts: (state): EntrustRow[] => {
       let result = [...(state.entrustMissions || [])];
 

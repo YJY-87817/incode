@@ -1,22 +1,18 @@
 <!-- src/components/mission-hall/TaskDetailDrawer.vue -->
-<script setup>
+<script setup lang="ts">
 import { computed } from "vue";
 import { useRouter } from "vue-router";
+import type { EntrustRow } from "@/stores/point/taskStore";
 
 const router = useRouter();
 
-const props = defineProps({
-  open: {
-    type: Boolean,
-    required: true,
-  },
-  task: {
-    type: Object,
-    default: () => ({}),
-  },
-});
+// 委託任務詳情（平台任務沒有詳情抽屜）
+const props = defineProps<{
+  open: boolean;
+  task: EntrustRow | null;
+}>();
 
-const emit = defineEmits(["update:open"]);
+const emit = defineEmits<{ "update:open": [open: boolean] }>();
 
 // 關閉抽屜
 const close = () => {
@@ -32,7 +28,7 @@ const goToForum = () => {
 // 顯示賞金
 const rewardText = computed(() => {
   if (!props.task) return "0 Pts";
-  const points = props.task.price || props.task.rewardPoints || 0;
+  const points = props.task.price || 0;
   return `${points} Pts`;
 });
 

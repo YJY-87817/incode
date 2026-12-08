@@ -1,6 +1,6 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
-import { useMissionStore } from "@/stores/point/missionStore";
+import { useMissionStore, type MyMission } from "@/stores/point/missionStore";
 import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
 import FooterCentered from "@/components/layout/FooterCentered.vue";
 import Swal from "sweetalert2";
@@ -9,19 +9,17 @@ import Swal from "sweetalert2";
 const missionStore = useMissionStore();
 
 // 頁面狀態
-const activeTab = ref("ongoing");
+const activeTab = ref<"ongoing" | "pending" | "completed">("ongoing");
 const isDetailOpen = ref(false);
-const selectedMission = ref(null);
+const selectedMission = ref<MyMission | null>(null);
 
 // 過濾任務：整合狀態與 canClaimReward 判斷
 const filteredMissions = computed(() => {
   return missionStore.myMissions.filter((m) => {
-    const isEntrust = !!m.entrustMissionId;
-
     if (activeTab.value === "ongoing") {
       // 平台任務：進行中
       // 委託任務：徵求解答中 (status === "open")
-      if (isEntrust) {
+      if (m.isEntrust) {
         return m.status === "open";
       }
       return m.status === "ongoing";
@@ -31,7 +29,7 @@ const filteredMissions = computed(() => {
       // 個人委託看 status，系統任務需額外檢查 canClaimReward
       // 平台任務：待領取
       // 委託任務：因為自動發放，所以不進入待領取
-      if (isEntrust) return false;
+      if (m.isEntrust) return false;
       return m.status === "completed" && m.canClaimReward === true;
     }
 
@@ -39,7 +37,7 @@ const filteredMissions = computed(() => {
       // 已領取，或是處於冷卻期（completed 但不能領）
       // 平台任務：已領取或冷卻期
       // 委託任務：已結案 (status === "completed")、已取消或已過期（截止後自動退款）
-      if (isEntrust) {
+      if (m.isEntrust) {
         return isEntrustClosedWithRefund(m) || m.status === "completed";
       }
       return (
@@ -53,14 +51,14 @@ const filteredMissions = computed(() => {
 });
 
 // 開啟詳情抽屜
-const viewDetail = (mission) => {
+const viewDetail = (mission: MyMission) => {
   selectedMission.value = mission;
   isDetailOpen.value = true;
 };
 
 // 計算進度條寬度
-const calculateWidth = (mission) => {
-  if (mission.entrustMissionId) {
+const calculateWidth = (mission: MyMission): number => {
+  if (mission.isEntrust) {
     // 委託任務：徵求中 20%，已結案 100%，已取消 / 已過期 0%
     if (isEntrustClosedWithRefund(mission)) return 0;
     return mission.hasBestAnswer ? 100 : 20;
@@ -74,9 +72,13 @@ const calculateWidth = (mission) => {
 };
 
 // 領取獎勵 只處理平台任務，委託任務已自動發放
-const claimReward = async (mission) => {
+const claimReward = async (mission: MyMission) => {
+  // 從詳情抽屜領取時先關閉抽屜：抽屜與遮罩的 z-index（1090～1100）高於 SweetAlert（1060），
+  // 不關閉的話確認視窗會被遮罩蓋住、按不到
+  isDetailOpen.value = false;
+
   // 如果是委託任務，直接提示已自動發放
-  if (mission.entrustMissionId) {
+  if (mission.isEntrust) {
     Swal.fire({
       icon: "info",
       title: "獎勵已自動發放",
@@ -87,9 +89,8 @@ const claimReward = async (mission) => {
   }
 
   // 平台任務原有領取邏輯
-  const missionName = mission.missionName || mission.title || "此任務";
-  const progressId =
-    mission.missionProgressId || mission.entrustMissionProgressId;
+  const missionName = mission.missionName || "此任務";
+  const progressId = mission.missionProgressId;
 
   if (!progressId) {
     Swal.fire({
@@ -130,24 +131,24 @@ const claimReward = async (mission) => {
       timer: 2000,
     });
 
-    if (selectedMission.value) isDetailOpen.value = false;
   } catch (err) {
-    console.error("領取過程出錯:", err.message);
+    // missionStore.claimReward 失敗時一律丟出 Error（訊息為後端回傳的內容）
+    const message = err instanceof Error ? err.message : "";
+    console.error("領取過程出錯:", message);
 
     // 處理狀態同步問題
-    if (err.message.includes("已領取過")) {
+    if (message.includes("已領取過")) {
       await Swal.fire({
         icon: "info",
         title: "提示",
         text: "偵測到獎勵先前已領取，清單已為您自動更新。",
         confirmButtonColor: "var(--incode-dark)",
       });
-      if (selectedMission.value) isDetailOpen.value = false;
     } else {
       Swal.fire({
         icon: "error",
         title: "領取失敗",
-        text: err.message || "伺服器繁忙，請稍後再試",
+        text: message || "伺服器繁忙，請稍後再試",
         confirmButtonColor: "var(--incode-dark)",
       });
     }
@@ -155,23 +156,30 @@ const claimReward = async (mission) => {
 };
 
 // 委託已取消，或截止後無人得獎而自動過期（兩者都已退回預扣點數）
-const isEntrustClosedWithRefund = (mission) =>
+const isEntrustClosedWithRefund = (mission: MyMission): boolean =>
   mission.status === "cancelled" || mission.status === "expired";
 
 // 委託狀態文字
-const entrustStatusText = (mission) => {
+const entrustStatusText = (mission: MyMission): string => {
   if (mission.status === "cancelled") return "已取消";
   if (mission.status === "expired") return "已過期";
-  return mission.hasBestAnswer ? "已結案" : "徵求解答中";
+  return mission.isEntrust && mission.hasBestAnswer ? "已結案" : "徵求解答中";
 };
 
 // 取消自己發起、徵求中的委託（後端會再檢查是否已有其他會員回覆）
-const canCancelEntrust = (mission) =>
-  !!mission.entrustMissionId && mission.isOwner && mission.status === "open";
+const canCancelEntrust = (mission: MyMission): boolean =>
+  mission.isEntrust && mission.isOwner && mission.status === "open";
+
+// 標題 / 說明：平台任務與委託的欄位名稱不同
+const missionTitle = (mission: MyMission): string =>
+  mission.isEntrust ? mission.title : mission.missionName;
+const missionDetail = (mission: MyMission): string =>
+  mission.isEntrust ? mission.detail : mission.missionDetail;
 
 const isCancelling = ref(false);
 
-const cancelEntrust = async (mission) => {
+const cancelEntrust = async (mission: MyMission) => {
+  if (!mission.isEntrust) return;
   const result = await Swal.fire({
     title: "確定取消委託？",
     text: `取消「${mission.title}」後，預扣的 ${mission.rewardPoints || 0} 點會退回。已有其他會員回覆的委託無法取消。`,
@@ -204,7 +212,7 @@ const cancelEntrust = async (mission) => {
     Swal.fire({
       icon: "error",
       title: "無法取消",
-      text: err.message,
+      text: err instanceof Error ? err.message : "取消委託失敗，請稍後再試",
       confirmButtonColor: "var(--incode-dark)",
     });
   } finally {
@@ -212,7 +220,7 @@ const cancelEntrust = async (mission) => {
   }
 };
 
-const formatDate = (date) =>
+const formatDate = (date: string | null | undefined): string =>
   date ? new Date(date).toLocaleString("zh-TW") : "---";
 
 onMounted(() => {
@@ -289,12 +297,12 @@ onMounted(() => {
             <div
               v-for="mission in filteredMissions"
               :key="
-                mission.entrustMissionId
+                mission.isEntrust
                   ? `entrust-${mission.entrustMissionId}`
                   : `mission-${mission.missionProgressId}`
               "
               class="card border-0 shadow-sm mb-3 task-card"
-              :class="{ 'entrust-border': mission.entrustMissionId }"
+              :class="{ 'entrust-border': mission.isEntrust }"
             >
               <div class="card-body p-3">
                 <div class="row align-items-center">
@@ -302,25 +310,27 @@ onMounted(() => {
                     <div class="d-flex align-items-center mb-1">
                       <span class="badge badge-xxs me-2 badge-entrust">
                         {{
-                          mission.entrustMissionId
+                          mission.isEntrust
                             ? "個人委託"
                             : mission.category || "系統任務"
                         }}
                       </span>
                       <h6 class="mb-0 text-sm font-weight-bolder">
-                        {{ mission.missionName || mission.title }}
-                        <small v-if="mission.isOwner" class="text-muted ms-2"
+                        {{ missionTitle(mission) }}
+                        <small
+                          v-if="mission.isEntrust && mission.isOwner"
+                          class="text-muted ms-2"
                           >(我發起)</small
                         >
                         <small
-                          v-if="mission.isBestAnswerWinner"
+                          v-if="mission.isEntrust && mission.isBestAnswerWinner"
                           class="text-success ms-2"
                           >(我獲得)</small
                         >
                       </h6>
                     </div>
                     <p class="text-xs text-black mb-3 text-truncate">
-                      {{ mission.missionDetail || mission.detail }}
+                      {{ missionDetail(mission) }}
                     </p>
 
                     <div class="progress-wrapper">
@@ -332,7 +342,7 @@ onMounted(() => {
                       </div>
                       <div class="d-flex justify-content-between">
                         <span class="text-xxs">
-                          <template v-if="mission.entrustMissionId">
+                          <template v-if="mission.isEntrust">
                             狀態：<span class="font-weight-bold">
                               {{ entrustStatusText(mission) }}
                             </span>
@@ -365,7 +375,7 @@ onMounted(() => {
                     <!-- 平台任務：顯示領取按鈕 -->
                     <button
                       v-if="
-                        !mission.entrustMissionId &&
+                        !mission.isEntrust &&
                         mission.status === 'completed' &&
                         mission.canClaimReward
                       "
@@ -388,7 +398,7 @@ onMounted(() => {
                     <!-- 委託任務：如果是我獲得的，顯示已獲得 -->
                     <span
                       v-else-if="
-                        mission.entrustMissionId && mission.isBestAnswerWinner
+                        mission.isEntrust && mission.isBestAnswerWinner
                       "
                       class="text-success text-xs font-weight-bold"
                     >
@@ -398,7 +408,7 @@ onMounted(() => {
                     <!-- 已完成（平台任務） -->
                     <span
                       v-else-if="
-                        !mission.entrustMissionId &&
+                        !mission.isEntrust &&
                         mission.status === 'rewarded'
                       "
                       class="text-success text-xs font-weight-bold"
@@ -421,7 +431,7 @@ onMounted(() => {
       <div v-if="selectedMission" class="p-4">
         <div class="d-flex justify-content-between align-items-center mb-5">
           <h5 class="font-weight-bolder mb-0">
-            {{ selectedMission.entrustMissionId ? "委託詳情" : "任務日誌" }}
+            {{ selectedMission.isEntrust ? "委託詳情" : "任務日誌" }}
           </h5>
           <i
             @click="isDetailOpen = false"
@@ -431,7 +441,7 @@ onMounted(() => {
 
         <div class="timeline timeline-one-side">
           <!-- 平台任務原時間軸 -->
-          <template v-if="!selectedMission.entrustMissionId">
+          <template v-if="!selectedMission.isEntrust">
             <div class="timeline-block mb-3">
               <span class="timeline-step theme-bg-main text-white">
                 <i class="fas fa-play text-xxs"></i>
@@ -446,22 +456,8 @@ onMounted(() => {
               </div>
             </div>
 
-            <div v-if="selectedMission.submittedAt" class="timeline-block mb-3">
-              <span class="timeline-step bg-dark text-white">
-                <i class="fas fa-upload text-xxs"></i>
-              </span>
-              <div class="timeline-content">
-                <h6 class="text-dark text-sm font-weight-bold mb-0">
-                  提交作品
-                </h6>
-                <p class="text-secondary text-xs mt-1">
-                  {{ formatDate(selectedMission.submittedAt) }}
-                </p>
-              </div>
-            </div>
-
             <div
-              v-if="selectedMission.completedAt || selectedMission.approvedAt"
+              v-if="selectedMission.completedAt"
               class="timeline-block mb-3"
             >
               <span class="timeline-step bg-success text-white">
@@ -472,11 +468,7 @@ onMounted(() => {
                   任務達標
                 </h6>
                 <p class="text-secondary text-xs mt-1">
-                  {{
-                    formatDate(
-                      selectedMission.completedAt || selectedMission.approvedAt,
-                    )
-                  }}
+                  {{ formatDate(selectedMission.completedAt) }}
                 </p>
               </div>
             </div>
@@ -562,7 +554,7 @@ onMounted(() => {
         <div class="mt-5 pt-4 border-top">
           <button
             v-if="
-              !selectedMission.entrustMissionId &&
+              !selectedMission.isEntrust &&
               selectedMission.status === 'completed' &&
               selectedMission.canClaimReward
             "

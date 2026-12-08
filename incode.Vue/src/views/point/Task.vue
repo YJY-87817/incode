@@ -1,6 +1,6 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from "vue";
-import { useTaskStore } from "@/stores/point/taskStore";
+import { useTaskStore, type EntrustRow } from "@/stores/point/taskStore";
 
 // 引入元件
 import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
@@ -14,9 +14,9 @@ const store = useTaskStore();
 
 // 狀態控制
 const isDrawerOpen = ref(false);
-const selectedTask = ref(null);
+const selectedTask = ref<EntrustRow | null>(null);
 
-const openDetail = (task) => {
+const openDetail = (task: EntrustRow) => {
   selectedTask.value = task;
   isDrawerOpen.value = true;
 };
@@ -90,7 +90,7 @@ onMounted(() => {
             <transition name="fade-slide" mode="out-in">
               <div :key="store.activeTab">
                 <div v-if="store.activeTab === 'mission'">
-                  <MissionList @open-detail="openDetail" />
+                  <MissionList />
                 </div>
                 <div v-else>
                   <EntrustMissionTable @open-detail="openDetail" />

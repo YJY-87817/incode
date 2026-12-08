@@ -1,25 +1,27 @@
-<script setup>
+<script setup lang="ts">
 import { onMounted, onUnmounted, ref } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
-import axios from "axios";
+import axios, { isAxiosError } from "axios";
 import { RECHARGE_ORDER_KEY } from "@/utils/rechargeOrder";
+import type { RechargeOrderStatus } from "@/types/point";
 
 const router = useRouter();
 const route = useRoute();
 
 const countdown = ref(5);
-let timer = null;
+let timer: ReturnType<typeof setInterval> | undefined;
 let cancelled = false;
 const isProcessing = ref(true);
 // success：已入帳、failed：付款失敗 / 取消、pending：尚未收到綠界付款通知（或查不到訂單）
-const status = ref("checking");
-const pointsGranted = ref(null);
+type ResultStatus = "checking" | "success" | "failed" | "pending";
+const status = ref<ResultStatus>("checking");
+const pointsGranted = ref<number | null>(null);
 
 // 綠界的付款通知（ReturnURL）可能比使用者導回本頁晚到，最多輪詢約 20 秒
 const POLL_INTERVAL_MS = 2000;
 const POLL_TIMES = 10;
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const readOrderNo = () => {
   if (route.query.orderNo) return String(route.query.orderNo);
@@ -31,10 +33,10 @@ const readOrderNo = () => {
 };
 
 // 查詢自己的儲值訂單（GET api/PointRechargeApi/order/{orderNo}），直到有結果或逾時
-const checkOrder = async (orderNo) => {
+const checkOrder = async (orderNo: string): Promise<ResultStatus> => {
   for (let i = 0; i < POLL_TIMES && !cancelled; i++) {
     try {
-      const { data } = await axios.get(
+      const { data } = await axios.get<RechargeOrderStatus>(
         `/PointRechargeApi/order/${encodeURIComponent(orderNo)}`,
       );
       if (data.status === "success" || data.status === "failed") {
@@ -43,7 +45,7 @@ const checkOrder = async (orderNo) => {
       }
     } catch (error) {
       // 404（不存在 / 不是自己的訂單）、401（未登入）不再重試；其他錯誤（網路）繼續等
-      const code = error.response?.status;
+      const code = isAxiosError(error) ? error.response?.status : undefined;
       if (code === 404 || code === 401) return "pending";
     }
     await sleep(POLL_INTERVAL_MS);

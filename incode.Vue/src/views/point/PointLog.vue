@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { onMounted } from "vue";
 import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
 import FooterCentered from "@/components/layout/FooterCentered.vue";
