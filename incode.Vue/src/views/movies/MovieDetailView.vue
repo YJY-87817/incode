@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
@@ -12,17 +12,18 @@ import {
   youtubeEmbedUrl,
 } from "@/utils/movie";
 import { getAvatarUrl } from "@/utils/avatar";
+import { apiErrorStatus } from "@/utils/apiError";
+import type { MovieDetail } from "@/types/movies";
 
 const route = useRoute();
-const movie = ref(null);
+const movie = ref<MovieDetail | null>(null);
 const loading = ref(true);
-// "notFound" | "error" | ""
-const failure = ref("");
+const failure = ref<"notFound" | "error" | "">("");
 
 // 每次載入遞增；回應回來時編號已經不同（換了電影或離開頁面）就丟掉，避免較慢的舊回應蓋掉新的
 let requestSeq = 0;
 
-const load = async (id) => {
+const load = async (id: string) => {
   const seq = ++requestSeq;
   loading.value = true;
   failure.value = "";
@@ -34,16 +35,25 @@ const load = async (id) => {
     if (!movie.value) failure.value = "notFound";
   } catch (error) {
     if (seq !== requestSeq) return;
-    failure.value = error?.response?.status === 404 ? "notFound" : "error";
+    failure.value = apiErrorStatus(error) === 404 ? "notFound" : "error";
   } finally {
     if (seq === requestSeq) loading.value = false;
   }
 };
 
-onMounted(() => load(route.params.id));
+// 路由 /movie/:id 的參數（重複參數時取第一個）
+const routeId = () => {
+  const id = route.params.id;
+  return Array.isArray(id) ? id[0] : id;
+};
+
+onMounted(() => {
+  const id = routeId();
+  if (id) load(id);
+});
 // route 是全域的：離開本頁到其他有 :id 的路由（例如 /forum/:id）也會觸發，只在仍是電影頁時載入
 watch(
-  () => route.params.id,
+  routeId,
   (id) => {
     if (route.name === "movie-detail" && id) load(id);
   },

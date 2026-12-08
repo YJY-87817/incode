@@ -83,3 +83,6 @@ export interface FollowListItem {
   imageUrl: string | null;
   createdAt: IsoDateTime | null;
 }
+
+/** 個人頁的追蹤名單分頁（關注中 / 粉絲） */
+export type FollowTab = "following" | "fans";

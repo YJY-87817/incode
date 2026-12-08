@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
   import { ref, computed, watch } from "vue";
   import { useRoute, useRouter } from "vue-router";
   import { useUserStore } from "@/stores/users/user";
@@ -10,6 +10,9 @@
   import DefaultFooter from "@/components/layout/FooterCentered.vue";
   import FollowListDialog from "@/components/users/FollowListDialog.vue";
   import UserProfileCard from "@/components/users/UserProfileCard.vue";
+  import { buildPostCard, type PostCard } from "@/utils/postPreview";
+  import type { ContentListResponse } from "@/types/contents";
+  import type { FollowTab } from "@/types/users";
 
   const authStore = useAuthStore();
   const userStore = useUserStore();
@@ -19,8 +22,8 @@
   const { userProfile, displayAvatar, isFollowingCurrentUser, isLoading } = storeToRefs(userStore);
 
   const showFollowDialog = ref(false);
-  const followDialogTab = ref("following");
-  const postsItems = ref([]);
+  const followDialogTab = ref<FollowTab>("following");
+  const postsItems = ref<PostCard[]>([]);
   const isPostsLoading = ref(false);
 
   // --- 判斷權限與按鈕狀態 ---
@@ -33,13 +36,11 @@
   });
 
   // --- 互動邏輯 ---
-  const openFollowDialog = async (tab) => {
+  // 名單由 FollowListDialog 打開時載入
+  const openFollowDialog = (tab: FollowTab) => {
     if (!userProfile.value?.id) return;
     followDialogTab.value = tab;
     showFollowDialog.value = true;
-    tab === "following"
-      ? await userStore.fetchUserFollowingList(userProfile.value.id)
-      : await userStore.fetchUserFollowersList(userProfile.value.id);
   };
 
   const handleCardAction = async () => {
@@ -60,61 +61,20 @@
           timer: 1500,
           showConfirmButton: false,
         });
-      } catch (error) {
+      } catch {
         Swal.fire({ icon: "error", title: "操作失敗", text: "請稍後再試" });
       }
     }
   };
 
   // --- 文章列表邏輯 ---
-  const fetchUserPosts = async (userId) => {
+  // 注意：取的是全站最新一頁的主題再依作者過濾，只會顯示剛好在這一頁裡的文章（後端沒有依作者查詢的公開 API）
+  const fetchUserPosts = async (userId: number) => {
     isPostsLoading.value = true;
     try {
-      const { data } = await axios.get("/ContentApi");
-      const listData = Array.isArray(data) ? data : data.items || [];
-      const STATIC_BASE_URL = import.meta.env.VITE_BASE_URL; // 後端靜態檔網址 (.env)
-
-      const filteredList = listData.filter(post => String(post.userId || post.UserId) === String(userId));
-      const parser = new DOMParser();
-
-      postsItems.value = await Promise.all(
-        filteredList.map(async (post) => {
-          let extractedImg = null;
-          let displayText = "載入中...";
-          const bodyPath = post.body || post.Body || "";
-
-          if (bodyPath.toLowerCase().endsWith(".html")) {
-            try {
-              const { data: rawHtml } = await axios.get(`${STATIC_BASE_URL}/${bodyPath.replace(/^\//, '')}`);
-              const doc = parser.parseFromString(rawHtml, "text/html");
-
-              const imgTag = doc.querySelector("img");
-              extractedImg = imgTag ? imgTag.getAttribute("src") : null;
-
-              const text = doc.body.textContent?.trim() || "";
-              displayText = text ? text.substring(0, 60) + "..." : "本篇文章僅包含圖片";
-
-              if (extractedImg && !extractedImg.startsWith("http")) {
-                extractedImg = `${STATIC_BASE_URL}/${extractedImg.replace(/^\//, '')}`;
-              }
-            } catch (err) {
-              displayText = "無法讀取內容";
-            }
-          } else {
-            displayText = parser.parseFromString(bodyPath, "text/html").body.textContent || "";
-          }
-
-          return {
-            id: post.contentId,
-            userid: post.userId,
-            title: post.title,
-            category: post.categoryName,
-            date: post.createdAt ? post.createdAt.split("T")[0] : "",
-            img: extractedImg || "https://cdn.vuetifyjs.com/images/cards/forest.jpg",
-            content: displayText,
-          };
-        })
-      );
+      const { data } = await axios.get<ContentListResponse>("/ContentApi");
+      const own = (data.items || []).filter((post) => post.userId === userId);
+      postsItems.value = await Promise.all(own.map((post) => buildPostCard(post)));
     } catch (error) {
       console.error("列表取得失敗:", error);
     } finally {
@@ -125,7 +85,8 @@
   // --- 初始化載入資料 ---
   const loadData = async () => {
     isPostsLoading.value = true;
-    await userStore.fetchUserProfile(route.params.username);
+    const username = route.params.username;
+    await userStore.fetchUserProfile(Array.isArray(username) ? username[0] : username);
     if (authStore.user?.id) await userStore.fetchMyFollowingList();
     if (userProfile.value.id) await fetchUserPosts(userProfile.value.id);
   };

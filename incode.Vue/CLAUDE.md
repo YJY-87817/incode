@@ -55,7 +55,7 @@ src/
 │   ├── authInterceptor.ts  所有 axios 共用的 401 處理
 │   ├── pointClient.ts      點數模組用的 axios (baseURL = VITE_BASE_URL，呼叫路徑自帶 /api)
 │   └── contentApi.ts / contentInteractionApi.ts / imageApi.ts / movieApi.ts / pointShopApi.ts
-├── types/                  API 型別：api.ts（ResultDto<T>、PagedResult<T>）、contents / movies / point / pointShop / users（對照後端 Dtos/）
+├── types/                  API 型別：api.ts（ResultDto<T>、PagedResult<T>）、chat / contents / movies / point / pointShop / users（對照後端 Dtos/）
 ├── stores/                 Pinia（全部為 TS）
 │   ├── chatStore.ts / forumStore.ts   forumStore 只放 getters，state 在 forum/state.ts，actions 與輔助函式在 forum/
 │   ├── forum/              論壇 store 的輔助模組（state 型別與初始值、context（actions 的 this 型別）、caches 快取 Map、topicQuery、bestAnswerCache、contentHtml、avatars、normalizers、entrustMeta、constants、loose）
@@ -79,7 +79,7 @@ src/
 ├── composables/            （全部為 TS）useForumPost / useLoginGuardAlert / useWindowsWidth / useAddToCart / useDesktopExpand；
 │                           論壇列表與詳情：useForumNavigation / useTopicListLayout / useTopicSort / useTopicInteractionHandlers /
 │                           useForumInteractionSync / useThreadReply / useThreadPagination / useBestAnswer
-├── utils/                  （全部為 TS）contentBody / sanitizeHtml / safeChatHtml / html（escapeHtml）/ pointShopUtils / pointShopSwal / avatar / pagination / movie / rechargeOrder
+├── utils/                  （全部為 TS）contentBody / sanitizeHtml / safeChatHtml / html（escapeHtml）/ apiError / postPreview / pointShopUtils / pointShopSwal / avatar / pagination / movie / rechargeOrder
 └── assets/                 css (含 pointshop.css) / scss (Material Kit) / js (Material Kit 外掛) / fonts / img
 ```
 
@@ -116,7 +116,7 @@ src/
 - **TypeScript（逐步導入中）**：`tsconfig.json`（`@vue/tsconfig` + `allowJs`），`npm run typecheck`（`vue-tsc --noEmit`，CI 會執行）。
   只檢查 `.ts` 與 `<script setup lang="ts">` 的 `.vue`（strict），`.js` 與 JS 的 `.vue` 不檢查（`checkJs: false`），兩者可以互相 import。
   **新檔案用 TS 寫**；修改既有元件時可以順手改成 `lang="ts"`，不要一次大量轉換。ESLint 對 `.ts` 另外套用 `typescript-eslint` recommended。
-  `src/api/`、`src/stores/`、`src/composables/`、`src/utils/`、`src/router/` 已全部改為 TS，元件依模組逐步改為 `lang="ts"`（已完成：點數商城 `pointshop`、點數 / 任務 / 儲值 `point`），API 型別在 `src/types/`（對照後端 `Dtos/`，後端輸出 camelCase，**不要再寫大寫開頭 / snake_case 的欄位備援**）；
+  `src/api/`、`src/stores/`、`src/composables/`、`src/utils/`、`src/router/` 已全部改為 TS，元件依模組逐步改為 `lang="ts"`（論壇 `components/contents/`、`views/contents/` 之外已全部完成；論壇考慮重寫，暫不轉換），API 型別在 `src/types/`（對照後端 `Dtos/`，後端輸出 camelCase，**不要再寫大寫開頭 / snake_case 的欄位備援**）；
   改後端 DTO 時同步修改這裡。import TS 檔不要寫 `.js` 副檔名（`@/api/request`、`@/stores/forumStore`），Vite 只在 TS 檔內才會把 `.js` 對應到 `.ts`。
   - 論壇 store 的 actions 分散在 `stores/forum/actions/*.ts`，每個方法的第一個參數寫 `this: ForumStoreContext`（`stores/forum/context.ts`：state + getters + 所有 actions）並**標註回傳型別**
     （actions 互相呼叫形成型別循環，沒有標註會變成 any）；新增 getter 時同步修改 `ForumGetters`（`forumStore.ts` 會檢查兩者一致）。
@@ -124,6 +124,12 @@ src/
   - 元件：props / emits 用型別宣告（`defineProps<{ product: Product }>()`、`defineEmits<{ refresh: [] }>()`，有預設值時用 `withDefaults`）；
     模板中的 `$event.target` 型別是 `EventTarget | null`，在 script 寫小函式轉型（例：`FilterPanel.vue` 的 `inputValue`）。只在元件間傳遞的型別（例如商品篩選條件 `ProductFilters`）也放 `src/types/`
   - HTML 跳脫統一用 `utils/html.ts` 的 `escapeHtml`（`pointShopUtils`、論壇 `contentHtml`、`safeChatHtml` 共用）
+  - 顯示後端錯誤訊息用 `utils/apiError.ts` 的 `apiErrorMessage(error, fallback)`（ResultDTO 的 `message` 或 ASP.NET 模型驗證錯誤的第一則），狀態碼用 `apiErrorStatus(error)`；
+    不要再手寫 `error.response?.data?.message`（`catch` 的 `error` 是 `unknown`）
+  - 會員中心 / 個人頁的文章卡片（第一張圖 + 摘要）用 `utils/postPreview.ts` 的 `buildPostCard`
+  - **vue-tsc 的已知問題**：`<v-img>` 的 slot 裡再放 `<v-img>`（例如 `#error` 放預設圖）時，之後的模板會找不到 `v-for` 的變數（`Cannot find name 'item'`）。
+    圖片載入失敗改用 `@error` 換成預設圖（`@error="item.img = DEFAULT_POST_IMAGE"`）
+  - Vitest 5：`beforeEach(() => mock.mockReset())` 會把回傳的 mock 當成清理函式在測試後呼叫，一律寫成 `beforeEach(() => { mock.mockReset(); })`
   - `stores/forum/normalizers.ts` 等處讀取欄位名稱不固定的舊資料用 `stores/forum/loose.ts` 的 `pickFirst`（有測試涵蓋），新程式直接使用 DTO 型別
   `typescript` 固定在 6.0.x（`typescript-eslint` 支援到 6.0；TypeScript 7 是原生版，vue-tsc 尚未支援）
 - 單元測試：`npm test`（Vitest + jsdom，測試檔與原始檔同資料夾 `*.test.js` / `*.test.ts`；涵蓋 sanitizeHtml、safeChatHtml、pointShopUtils、authInterceptor），CI 會執行。`toSafeHtml` 已從 `ChatWidget.vue` 抽到 `utils/safeChatHtml.ts`。曾以 Playwright（環境內建 Chromium）+ 攔截 API 回應的方式做瀏覽器冒煙測試

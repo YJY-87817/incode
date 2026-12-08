@@ -1,5 +1,5 @@
-<script setup>
-import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
+<script setup lang="ts">
+import { ref, shallowRef, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import axios from 'axios';
 import * as signalR from "@microsoft/signalr";
@@ -7,6 +7,8 @@ import { useChatStore } from '@/stores/chatStore';
 import { marked } from 'marked';
 import { toSafeHtml } from '@/utils/safeChatHtml';
 import aiAvatarGif from '@/assets/gif/1.gif';
+import { apiErrorStatus } from '@/utils/apiError';
+import type { ChatHistoryMessage, ChatLoginStatus, ChatSessionResponse, SwitchModeResponse } from '@/types/chat';
 
 const route = useRoute();
 const chatStore = useChatStore();
@@ -14,18 +16,19 @@ const chatStore = useChatStore();
 // UI 狀態
 const isOpen = ref(false);
 const userInput = ref('');
-const messagesContainer = ref(null);
-const fileInput = ref(null);
+const messagesContainer = ref<HTMLElement | null>(null);
+const fileInput = ref<HTMLInputElement | null>(null);
 const isSending = ref(false);
-const connection = ref(null);
+// SignalR 連線物件不需要深層響應式（ref 會把它包成 Proxy）
+const connection = shallowRef<signalR.HubConnection | null>(null);
 const connectionId = ref('');
 const isConnecting = ref(false);
-const textInput = ref(null);
+const textInput = ref<HTMLElement | null>(null);
 
 const isLoggedIn = ref(false);
 const isHumanMode = ref(false);
-const previewImage = ref(null);
-const selectedFile = ref(null);
+const previewImage = ref<string | null>(null);
+const selectedFile = ref<File | null>(null);
 
 // 在記憶體中暫存 Session ID
 const currentSessionId = ref(0);
@@ -43,18 +46,18 @@ const excludedPaths = [
 // ==========================================
 // 輔助函式
 // ==========================================
-const formatTime = (dateInput) => {
+const formatTime = (dateInput?: Date | string) => {
     const date = dateInput ? new Date(dateInput) : new Date();
-    return date.toLocaleTimeString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour1: false });
+    return date.toLocaleTimeString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
 };
 
-const renderMarkdown = (text) => {
+const renderMarkdown = (text: string | null | undefined): string => {
     if (!text) return '';
-    return marked.parse(text);
+    return marked.parse(text, { async: false });
 };
 
 
-const getFullImageUrl = (url) => {
+const getFullImageUrl = (url: string | null | undefined): string => {
     if (!url) return '';
     if (url.startsWith('http') || url.startsWith('data:')) return url;
     return `${API_BASE_URL}${url}`;
@@ -80,7 +83,7 @@ const ensureSession = async () => {
     }
 
     try {
-        const res = await axios.post(`${API_BASE_URL}/api/ChatMessages/GetOrCreateSession`, {}, { withCredentials: true });
+        const res = await axios.post<ChatSessionResponse>(`${API_BASE_URL}/api/ChatMessages/GetOrCreateSession`, {}, { withCredentials: true });
         const sid = res.data.sessionId;
         const isNew = res.data.isNew;
 
@@ -107,7 +110,7 @@ const loadHistory = async () => {
 
     try {
         // 時間戳記（?_t=），強迫瀏覽器每次都去後端問最新狀態
-        const res = await axios.get(`${API_BASE_URL}/api/ChatMessages/GetHistory/${sessionId}`, { withCredentials: true });
+        const res = await axios.get<ChatHistoryMessage[]>(`${API_BASE_URL}/api/ChatMessages/GetHistory/${sessionId}`, { withCredentials: true });
         const data = res.data;
         
         chatStore.clearMessages();
@@ -116,7 +119,7 @@ const loadHistory = async () => {
             data.forEach(msg => {
                 const isUser = msg.role === 'user';
                 let content = msg.body;
-                let imgUrl = null;
+                let imgUrl: string | null = null;
                 
                 if (content && content.includes('<img')) {
                     const match = content.match(/src='([^']*)'/);
@@ -153,7 +156,7 @@ const initSignalR = async () => {
             .build();
 
         // ★★★ 關鍵修改：SignalR 監聽器 ★★★
-        newConnection.on("ReceiveMessage", (type, message) => {
+        newConnection.on("ReceiveMessage", (type: string, message: string) => {
             // User 訊息我們自己在前端已經先顯示了，所以這裡可以選擇過濾掉，
             // 或者是保留它來確保多裝置同步 (這裡選擇保留，但要注意可能會有極短暫的重複閃爍，通常不影響體驗)
             // if (type === 'User') return; 
@@ -199,7 +202,7 @@ const initSignalR = async () => {
         // 自動重新連線後 ConnectionId 會換新：更新後重新加入目前的對話群組，
         // 否則後端只認得新的連線（ChatConnectionRegistry），AI / 客服的回覆不會即時推送到這個視窗
         newConnection.onreconnected(async (newConnectionId) => {
-            connectionId.value = newConnectionId || newConnection.connectionId;
+            connectionId.value = newConnectionId || newConnection.connectionId || '';
             try {
                 if (currentSessionId.value > 0) {
                     await newConnection.invoke("JoinSessionGroup", currentSessionId.value.toString());
@@ -209,7 +212,7 @@ const initSignalR = async () => {
             }
         });
 
-        newConnection.on("UpdateModeState", (sid, isHuman) => {
+        newConnection.on("UpdateModeState", (sid: number, isHuman: boolean) => {
             if (sid == currentSessionId.value) {
                 isHumanMode.value = isHuman;
             }
@@ -219,7 +222,7 @@ const initSignalR = async () => {
         await newConnection.start();
         console.log("SignalR 連線成功");
 
-        connectionId.value = newConnection.connectionId;
+        connectionId.value = newConnection.connectionId || '';
         connection.value = newConnection;
 
         const { sessionId } = await ensureSession();
@@ -260,7 +263,7 @@ const checkLoginAndInit = async () => {
     }
 
     try {
-        const res = await axios.get(`${API_BASE_URL}/api/ChatMessages/CheckLogin`, {
+        const res = await axios.get<ChatLoginStatus>(`${API_BASE_URL}/api/ChatMessages/CheckLogin`, {
             withCredentials: true 
         });
         
@@ -291,7 +294,7 @@ const checkLoginAndInit = async () => {
 };
 
 // ★★★ 關鍵修改：sendMessage 改為「射後不理」，不等待 response ★★★
-const sendMessage = async (text) => {
+const sendMessage = async (text: string) => {
     if (isSending.value) return;
 
     // 1. 檢查連線
@@ -348,10 +351,10 @@ const sendMessage = async (text) => {
 };
 
 // 後端對 AI 聊天有速率限制（每位會員每分鐘 10 次，超過回 429）
-const failureText = (error, fallback) =>
-    error?.response?.status === 429 ? '訊息送出太頻繁，請稍後再試。' : fallback;
+const failureText = (error: unknown, fallback: string) =>
+    apiErrorStatus(error) === 429 ? '訊息送出太頻繁，請稍後再試。' : fallback;
 
-const sendImageWithText = async (file, text) => {
+const sendImageWithText = async (file: File, text: string) => {
     if (!connection.value) await initSignalR();
 
     if (!currentSessionId.value || currentSessionId.value === 0) {
@@ -368,7 +371,7 @@ const sendImageWithText = async (file, text) => {
     chatStore.addMessage({ role: 'user', text: text, imageUrl: previewImage.value, time: new Date() });
     
     const formData = new FormData();
-    formData.append("SessionId", sid);
+    formData.append("SessionId", String(sid));
     formData.append("Image", file);
     formData.append("ConnectionId", connectionId.value);
     formData.append("UserContent", text);
@@ -407,7 +410,7 @@ const triggerTransfer = async () => {
             connectionId: connectionId.value 
         };
         
-        const res = await axios.post(`${API_BASE_URL}/api/ChatMessages/SwitchMode`, payload, { withCredentials: true });
+        const res = await axios.post<SwitchModeResponse>(`${API_BASE_URL}/api/ChatMessages/SwitchMode`, payload, { withCredentials: true });
         
         if (res.data.sessionId && res.data.sessionId !== currentSessionId.value) {
              currentSessionId.value = res.data.sessionId;
@@ -432,7 +435,7 @@ const endChat = async () => {
         const sid = currentSessionId.value;
         const payload = { sessionId: sid, ishumanmode: false, connectionId: connectionId.value };
         
-        const res = await axios.post(`${API_BASE_URL}/api/ChatMessages/SwitchMode`, payload, { withCredentials: true });
+        const res = await axios.post<SwitchModeResponse>(`${API_BASE_URL}/api/ChatMessages/SwitchMode`, payload, { withCredentials: true });
         
         if (res.data.success) {
             isHumanMode.value = false;
@@ -460,13 +463,14 @@ const handleSend = async () => {
     });
 };
 
-const triggerFileUpload = () => fileInput.value.click();
-const handleFileChange = (event) => {
-    const file = event.target.files[0];
+const triggerFileUpload = () => fileInput.value?.click();
+const handleFileChange = (event: Event) => {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
     if (!file) return;
     selectedFile.value = file;
     previewImage.value = URL.createObjectURL(file);
-    event.target.value = '';
+    input.value = '';
 };
 
 watch(() => route.path, async () => {

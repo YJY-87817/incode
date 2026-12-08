@@ -1,17 +1,22 @@
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch } from "vue";
 import { useUserStore } from "@/stores/users/user";
 import { useAuthStore } from "@/stores/users/auth";
 import { storeToRefs } from "pinia";
 import axios from "axios";
+import type { UserStats } from "@/types/users";
 
 // 接收外部傳入的參數
-const props = defineProps({
-  userId: { type: [Number, String], default: null },
-  avatarUrl: { type: String, default: "" },
-  username: { type: String, default: "User" },
-  size: { type: [Number, String], default: 40 }, // 頭像大小
-});
+const props = withDefaults(
+  defineProps<{
+    userId?: number | string | null;
+    avatarUrl?: string;
+    username?: string;
+    /** 頭像大小 */
+    size?: number | string;
+  }>(),
+  { userId: null, avatarUrl: "", username: "User", size: 40 },
+);
 
 const userStore = useUserStore();
 const authStore = useAuthStore();
@@ -44,7 +49,7 @@ const isFollowing = computed(() => {
   if (isSelf.value) return false;
   // 檢查我的關注清單中是否有這個人
   return myFollowingList.value.some(
-    (u) => String(u.id || u.followeeId || u.Id) === String(props.userId),
+    (u) => String(u.followeeId) === String(props.userId),
   );
 });
 
@@ -54,16 +59,15 @@ const fetchUserInfo = async () => {
   if (!props.userId) return;
   isLoading.value = true;
   try {
-    const timestamp = new Date().getTime();
-    const response = await axios.get(
-      `/User/${props.userId}/stats?t=${timestamp}`,
-    );
+    const response = await axios.get<UserStats>(`/User/${props.userId}/stats`, {
+      params: { t: Date.now() },
+    });
     const data = response.data;
 
     userInfo.value = {
-      articleCount: data.articleCount || data.ArticleCount || 0,
-      followers: data.followers || data.FollowerCount || 0, // 粉絲數
-      following: data.following || data.FollowingCount || 0, // 關注中
+      articleCount: data.articleCount || 0,
+      followers: data.followers || 0, // 粉絲數
+      following: data.following || 0, // 關注中
     };
   } catch (error) {
     console.error("無法取得用戶預覽資料", error);

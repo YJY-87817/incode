@@ -1,96 +1,24 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from "vue";
 import axios from "axios";
+import { buildPostCard, DEFAULT_POST_IMAGE, type PostCard } from "@/utils/postPreview";
+import type { ContentDto } from "@/types/contents";
+import type { PagedResult } from "@/types/api";
 
-const items = ref([]);
+// show：控制展開 / 收合完整內文
+const items = ref<(PostCard & { show: boolean })[]>([]);
 const isLoading = ref(false);
-const STATIC_BASE_URL = import.meta.env.VITE_BASE_URL; // 後端靜態檔網址 (.env)
-const extractFirstImage = (htmlContent) => {
-  if (!htmlContent) return null;
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(htmlContent, "text/html");
-  const imgTag = doc.querySelector("img");
 
-  if (!imgTag) return null;
-
-  let src = imgTag.getAttribute("src");
-
-  // 如果是相對路徑 (例如 /img/a.jpg)，補上後端網址
-  if (src && !src.startsWith("http")) {
-    const cleanPath = src.replace(/^[./]+/, "");
-    return `${STATIC_BASE_URL}/${cleanPath}`;
-  }
-  return src;
-};
-
-// B. 轉文字：去除 HTML 標籤
-const stripHtml = (html) => {
-  if (!html) return "";
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  return doc.body.textContent || "";
-};
-
-// ==========================================
-// 主邏輯：取得點讚內容
-// ==========================================
 const fetchLikedContents = async () => {
   isLoading.value = true;
   try {
-    // 1. 呼叫 API
-    const response = await axios.get("/contentapi/me/liked-contents");
-    const listData = response.data.items || [];
-
-    // 2. 二次請求：下載 HTML 並解析
-    const processedItems = await Promise.all(
-      listData.map(async (post) => {
-        let extractedImg = null;
-        let summaryText = "載入中...";
-        let fullText = "";
-        let bodyPath = post.body;
-        const defaultImage =
-          "https://cdn.vuetifyjs.com/images/cards/forest.jpg";
-
-        if (bodyPath && bodyPath.toLowerCase().endsWith(".html")) {
-          try {
-            const cleanPath = bodyPath.startsWith("/")
-              ? bodyPath.substring(1)
-              : bodyPath;
-            const targetUrl = `${STATIC_BASE_URL}/${cleanPath}`;
-
-            const htmlRes = await axios.get(targetUrl);
-            const rawHtml = htmlRes.data;
-
-            extractedImg = extractFirstImage(rawHtml);
-            fullText = stripHtml(rawHtml).trim();
-
-            // 產生摘要 (給 subtitle 用)
-            if (fullText.length > 0) {
-              summaryText = fullText.substring(0, 50) + "...";
-            } else {
-              summaryText = "本篇文章僅包含圖片";
-            }
-          } catch (err) {
-            console.warn(`無法讀取內容: ${bodyPath}`, err);
-            summaryText = "無法預覽內容";
-            fullText = "內容載入失敗";
-          }
-        } else {
-          fullText = stripHtml(bodyPath || "");
-          summaryText = fullText.substring(0, 50);
-        }
-
-        return {
-          id: post.contentId,
-          title: post.title,
-          img: extractedImg || defaultImage,
-          content: summaryText, // 簡短摘要 (Card Subtitle)
-          details: fullText, // 完整純文字 (展開後顯示)
-          show: false, // 控制展開/收合的開關 (預設關閉)
-        };
-      }),
+    const response = await axios.get<PagedResult<ContentDto>>("/contentapi/me/liked-contents");
+    items.value = await Promise.all(
+      (response.data.items || []).map(async (post) => ({
+        ...(await buildPostCard(post, { maxLength: 50, failedText: "無法預覽內容" })),
+        show: false,
+      })),
     );
-
-    items.value = processedItems;
   } catch (error) {
     console.error("取得點讚列表失敗:", error);
   } finally {
@@ -134,13 +62,8 @@ onMounted(() => {
               height="140"
               cover
               class="flex-shrink-0 d-none d-sm-block rounded-s-lg"
+              @error="item.img = DEFAULT_POST_IMAGE"
             >
-              <template v-slot:error>
-                <v-img
-                  src="https://cdn.vuetifyjs.com/images/cards/forest.jpg"
-                  cover
-                ></v-img>
-              </template>
             </v-img>
 
             <v-img
@@ -148,13 +71,8 @@ onMounted(() => {
               height="180"
               cover
               class="d-sm-none rounded-t-lg"
+              @error="item.img = DEFAULT_POST_IMAGE"
             >
-              <template v-slot:error>
-                <v-img
-                  src="https://cdn.vuetifyjs.com/images/cards/forest.jpg"
-                  cover
-                ></v-img>
-              </template>
             </v-img>
 
             <div class="flex-grow-1 d-flex flex-column">

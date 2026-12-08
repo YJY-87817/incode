@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
   import { onMounted, ref, shallowRef, computed } from "vue";
   import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
   import DefaultFooter from "@/components/layout/FooterCentered.vue";
@@ -10,6 +10,8 @@
   import FollowListDialog from "@/components/users/FollowListDialog.vue";
   import UserProfileCard from "@/components/users/UserProfileCard.vue";
   import ChangePasswordDialog from "@/components/users/ChangePasswordDialog.vue";
+  import { apiErrorMessage } from "@/utils/apiError";
+  import type { FollowTab } from "@/types/users";
 
   const userStore = useUserStore();
   const authStore = useAuthStore();
@@ -26,16 +28,16 @@
   const resendVerification = async () => {
     isResendingVerification.value = true;
     try {
-      const res = await axios.post("/AuthApi/resend-verification");
+      const res = await axios.post<{ message?: string }>("/AuthApi/resend-verification");
       Swal.fire({ icon: "success", title: res.data?.message || "驗證信已寄出", confirmButtonColor: "var(--incode-dark)" });
     } catch (error) {
-      Swal.fire({ icon: "error", title: "寄送失敗", text: error.response?.data?.message || "請稍後再試" });
+      Swal.fire({ icon: "error", title: "寄送失敗", text: apiErrorMessage(error) });
     } finally {
       isResendingVerification.value = false;
     }
   };
   const showFollowDialog = ref(false);
-  const followDialogTab = ref("following");
+  const followDialogTab = ref<FollowTab>("following");
 
   // --- 判斷權限與按鈕狀態 ---
   const isSelf = computed(() => String(authStore.user?.id) === String(userProfile.value?.id));
@@ -46,13 +48,11 @@
   });
 
   // --- 互動邏輯 ---
-  const openFollowDialog = async (tab) => {
+  // 名單由 FollowListDialog 打開時載入
+  const openFollowDialog = (tab: FollowTab) => {
     if (!userProfile.value?.id) return;
     followDialogTab.value = tab;
     showFollowDialog.value = true;
-    tab === "following"
-      ? await userStore.fetchUserFollowingList(userProfile.value.id)
-      : await userStore.fetchUserFollowersList(userProfile.value.id);
   };
 
   const handleCardAction = async () => {
@@ -71,14 +71,14 @@
           timer: 1500,
           showConfirmButton: false,
         });
-      } catch (error) {
+      } catch {
         Swal.fire({ icon: "error", title: "操作失敗", text: "請稍後再試" });
       }
     }
   };
 
   // --- 共用的圖片上傳 API 邏輯 ---
-  const uploadImageToServer = async (file) => {
+  const uploadImageToServer = async (file: File): Promise<string | null> => {
     if (file.size > 2 * 1024 * 1024) {
       Swal.fire({ icon: 'warning', title: '檔案過大', text: '請選擇小於 2MB 的圖片' });
       return null;
@@ -86,16 +86,16 @@
     const formData = new FormData();
     formData.append('files', file);
     try {
-      const response = await axios.post("/User/images", formData);
+      const response = await axios.post<{ imageUrls?: string[] }>("/User/images", formData);
       return response.data?.imageUrls?.[0] || null;
     } catch (error) {
-      Swal.fire({ icon: 'error', title: '上傳失敗', text: '請檢查網路連線或 API 狀態' });
+      Swal.fire({ icon: 'error', title: '上傳失敗', text: apiErrorMessage(error, '請檢查網路連線或 API 狀態') });
       return null;
     }
   };
 
   // 處理【外部卡片】的圖片上傳 (立即上傳並更新資料庫)
-  const handleCardAvatarUpload = async (file) => {
+  const handleCardAvatarUpload = async (file: File) => {
     isLoading.value = true;
     const newImageUrl = await uploadImageToServer(file);
 
@@ -127,20 +127,29 @@
   };
 
   // --- 編輯表單與 Dialog 邏輯 ---
-  const editForm = ref({ username: "", email: "", phone: "", address: "", birthday: null, imageUrl: "" });
+  interface EditForm {
+    username: string;
+    email: string;
+    phone: string;
+    address: string;
+    /** yyyy-MM-dd，沒填為 null */
+    birthday: string | null;
+    imageUrl: string;
+  }
+  const editForm = ref<EditForm>({ username: "", email: "", phone: "", address: "", birthday: null, imageUrl: "" });
   const formValid = ref(false);
 
   const rules = {
-    required: (v) => !!v || "此欄位必填",
-    phone: (v) => !v || /^09[0-9]{8}$/.test(v) || "手機號碼格式不正確",
+    required: (v: string) => !!v || "此欄位必填",
+    phone: (v: string) => !v || /^09[0-9]{8}$/.test(v) || "手機號碼格式不正確",
   };
 
   const openEditDialog = () => {
     editForm.value = {
       username: userProfile.value.username,
-      email: userProfile.value.email,
-      phone: userProfile.value.phone,
-      address: userProfile.value.address,
+      email: userProfile.value.email || "",
+      phone: userProfile.value.phone || "",
+      address: userProfile.value.address || "",
       birthday: userProfile.value.birthday ? userProfile.value.birthday.split("T")[0] : null,
       imageUrl: userProfile.value.imageUrl || "",
     };
@@ -149,18 +158,18 @@
     dialog.value = true;
   };
 
-  const dialogFileInput = ref(null);
-  const avatarPreview = ref(null);
-  const selectedFile = ref(null); // 新增：用來暫存選擇的圖片
+  const dialogFileInput = ref<HTMLInputElement | null>(null);
+  const avatarPreview = ref<string | null>(null);
+  const selectedFile = ref<File | null>(null); // 暫存選擇的圖片
   const isUploadingAvatarDialog = ref(false);
 
   const triggerDialogFileInput = () => {
-    dialogFileInput.value.click();
+    dialogFileInput.value?.click();
   };
 
   // 第一步：選擇圖片並預覽 (不打 API)
-  const handleDialogAvatarChange = (event) => {
-    const file = event.target.files[0];
+  const handleDialogAvatarChange = (event: Event) => {
+    const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
 
     if (file.size > 2 * 1024 * 1024) {
@@ -207,15 +216,12 @@
     if (!formValid.value) return;
     isLoading.value = true;
     try {
-      const payload = { ...editForm.value };
+      const payload: EditForm = { ...editForm.value };
       if (!payload.birthday || payload.birthday.trim() === "") {
         payload.birthday = null;
       } else if (payload.birthday.includes("T")) {
         payload.birthday = payload.birthday.split("T")[0];
       }
-
-      // --- 可以在這裡按 F12 看看 Console 送出了什麼 ---
-      console.log("準備送給後端的資料:", payload);
 
       // 送出更新到後端
       await axios.put("/User/profile", payload);
@@ -224,7 +230,7 @@
       userProfile.value.username = editForm.value.username;
       userProfile.value.phone = editForm.value.phone;
       userProfile.value.address = editForm.value.address;
-      userProfile.value.birthday = payload.birthday;
+      userProfile.value.birthday = payload.birthday ?? "";
       if (editForm.value.imageUrl) {
         userProfile.value.imageUrl = editForm.value.imageUrl;
       }
@@ -239,19 +245,8 @@
     } catch (error) {
       console.error("更新 API 失敗:", error);
 
-      let errorMsg = "系統發生異常，請按 F12 查看 Console";
-      if (error.response && error.response.data) {
-        const resData = error.response.data;
-        if (resData.errors) {
-          // 如果是 DTO 欄位驗證錯誤 (例如少傳了必填欄位)
-          errorMsg = Object.values(resData.errors).flat().join('\n');
-        } else if (resData.message) {
-          // 如果是自訂的錯誤訊息
-          errorMsg = resData.message;
-        } else if (typeof resData === 'string') {
-          errorMsg = resData;
-        }
-      }
+      // 後端的錯誤訊息（暱稱規則、Email 重複、欄位驗證等）
+      const errorMsg = apiErrorMessage(error, "系統發生異常，請稍後再試");
 
       Swal.fire({
         icon: "error",

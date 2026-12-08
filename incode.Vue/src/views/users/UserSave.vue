@@ -1,85 +1,23 @@
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from "vue";
 import axios from "axios";
+import { buildPostCard, DEFAULT_POST_IMAGE, type PostCard } from "@/utils/postPreview";
+import type { ContentDto } from "@/types/contents";
+import type { PagedResult } from "@/types/api";
 
-const items = ref([]);
+const items = ref<(PostCard & { type: string })[]>([]);
 const isLoading = ref(false);
-const STATIC_BASE_URL = import.meta.env.VITE_BASE_URL; // 後端靜態檔網址 (.env)
 
-const extractFirstImage = (htmlContent) => {
-  if (!htmlContent) return null;
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(htmlContent, "text/html");
-  const imgTag = doc.querySelector("img");
-  if (!imgTag) return null;
-  let src = imgTag.getAttribute("src");
-  if (src && !src.startsWith("http")) {
-    const cleanPath = src.replace(/^[./]+/, "");
-    return `${STATIC_BASE_URL}/${cleanPath}`;
-  }
-  return src;
-};
-
-const stripHtml = (html) => {
-  if (!html) return "";
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  return doc.body.textContent || "";
-};
 const fetchBookmarkedContents = async () => {
   isLoading.value = true;
   try {
-    const response = await axios.get("/contentapi/me/bookmarked-contents");
-
-    const listData = response.data.items || [];
-
-    const processedItems = await Promise.all(
-      listData.map(async (post) => {
-        let extractedImg = null;
-        let displayText = "載入中...";
-        let bodyPath = post.body;
-        const defaultImage =
-          "https://cdn.vuetifyjs.com/images/cards/forest.jpg";
-
-        if (bodyPath && bodyPath.toLowerCase().endsWith(".html")) {
-          try {
-            const cleanPath = bodyPath.startsWith("/")
-              ? bodyPath.substring(1)
-              : bodyPath;
-            const targetUrl = `${STATIC_BASE_URL}/${cleanPath}`;
-
-            const htmlRes = await axios.get(targetUrl);
-            const rawHtml = htmlRes.data;
-
-            extractedImg = extractFirstImage(rawHtml);
-            const textContent = stripHtml(rawHtml).trim();
-
-            if (textContent.length > 0) {
-              displayText =
-                textContent.substring(0, 60) +
-                (textContent.length > 60 ? "..." : "");
-            } else {
-              displayText = "本篇文章僅包含圖片";
-            }
-          } catch (err) {
-            console.warn(`無法讀取收藏文章內容: ${bodyPath}`, err);
-            displayText = "無法預覽內容";
-          }
-        } else {
-          displayText = stripHtml(bodyPath || "");
-        }
-
-        return {
-          id: post.contentId,
-          title: post.title,
-          type: post.categoryName || "未分類",
-          date: post.createdAt ? post.createdAt.split("T")[0] : "",
-          img: extractedImg || defaultImage,
-          content: displayText,
-        };
+    const response = await axios.get<PagedResult<ContentDto>>("/contentapi/me/bookmarked-contents");
+    items.value = await Promise.all(
+      (response.data.items || []).map(async (post) => {
+        const card = await buildPostCard(post, { failedText: "無法預覽內容" });
+        return { ...card, type: card.category || "未分類" };
       }),
     );
-
-    items.value = processedItems;
   } catch (error) {
     console.error("取得收藏列表失敗:", error);
   } finally {
@@ -128,13 +66,9 @@ onMounted(() => {
           hover
           elevation="0"
         >
-          <v-img :src="item.img" height="200" cover class="rounded-t-lg">
-            <template v-slot:error>
-              <v-img
-                src="https://cdn.vuetifyjs.com/images/cards/forest.jpg"
-                cover
-              ></v-img>
-            </template>
+          <v-img :src="item.img" height="200" cover class="rounded-t-lg"
+            @error="item.img = DEFAULT_POST_IMAGE"
+          >
 
             <div class="d-flex justify-end pa-2">
               <v-btn

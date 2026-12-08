@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 // TMDB 使用條款：使用 API 的頁面要標示資料來源（官方 logo + 聲明文字）
 import tmdbLogo from "@/assets/img/tmdb-logo.svg";
 </script>

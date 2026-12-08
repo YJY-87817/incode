@@ -11,7 +11,7 @@
       <v-divider></v-divider>
 
       <v-card-text style="height: 400px; overflow-y: auto" class="pa-0">
-        <div v-if="loading" class="d-flex justify-center align-center h-100">
+        <div v-if="isLoading" class="d-flex justify-center align-center h-100">
           <v-progress-circular
             indeterminate
             color="accent"
@@ -34,7 +34,7 @@
               </template>
 
               <v-list-item-title class="font-weight-bold">
-                {{ user.username || user.name || "未知用戶" }}
+                {{ user.username || "未知用戶" }}
               </v-list-item-title>
 
               <template v-slot:append>
@@ -93,22 +93,32 @@
   </v-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, watch, computed } from "vue";
-import { storeToRefs } from "pinia";
 import { useUserStore } from "@/stores/users/user";
+import type { FollowListItem, FollowTab } from "@/types/users";
 
-const props = defineProps({
-  userId: { type: [Number, String], required: true },
-  initialTab: { type: String, default: "following" },
-});
+const props = withDefaults(
+  defineProps<{ userId: number | string; initialTab?: FollowTab }>(),
+  { initialTab: "following" },
+);
 
-const isOpen = defineModel("modelValue");
+const isOpen = defineModel<boolean>({ default: false });
 const userStore = useUserStore();
-const { isLoading } = storeToRefs(userStore);
-const currentTab = ref(props.initialTab);
+// 名單載入中（原本讀取不存在的 loading，載入時不會顯示轉圈）
+const isLoading = ref(false);
+const currentTab = ref<FollowTab>(props.initialTab);
 
 const fetchList = async () => {
+  isLoading.value = true;
+  try {
+    await fetchCurrentTab();
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+const fetchCurrentTab = async () => {
   // 無論是誰，都使用「有 ID 參數」的 API 來抓取，這樣最統一
   if (currentTab.value === "following") {
     // 傳入 props.userId
@@ -127,7 +137,7 @@ const displayList = computed(() => {
   }
 });
 
-const handleUnfollow = async (user) => {
+const handleUnfollow = async (user: FollowListItem) => {
   // 後端統一回傳 id，所以直接取 user.id
   if (user.id) {
     await userStore.unfollowUser(user.id);
@@ -136,10 +146,17 @@ const handleUnfollow = async (user) => {
   }
 };
 
-watch([isOpen, currentTab], async ([newOpen, newTab]) => {
-  if (newOpen) {
-    if (newTab !== currentTab.value) currentTab.value = newTab;
+// 每次打開都切到父層指定的分頁（原本只在第一次建立時套用，關閉後從另一個統計數字打開仍停在上次的分頁）
+watch(isOpen, async (open) => {
+  if (!open) return;
+  if (currentTab.value !== props.initialTab) {
+    currentTab.value = props.initialTab; // 由下面的 watch 載入
+  } else {
     await fetchList();
   }
+});
+
+watch(currentTab, async () => {
+  if (isOpen.value) await fetchList();
 });
 </script>

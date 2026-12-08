@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 // 套版範例
 import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
 import DefaultFooter from "@/components/layout/FooterCentered.vue";

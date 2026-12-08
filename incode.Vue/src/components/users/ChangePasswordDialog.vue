@@ -1,27 +1,28 @@
-<script setup>
+<script setup lang="ts">
   import { ref, watch } from "vue";
   import axios from "axios";
   import Swal from "sweetalert2";
+  import { apiErrorMessage } from "@/utils/apiError";
 
   // 會員中心「修改密碼」：需要目前的密碼；成功後其他裝置的登入會被登出，目前的裝置保持登入
-  const model = defineModel({ type: Boolean, default: false });
+  const model = defineModel<boolean>({ default: false });
 
   const MIN_LENGTH = 6; // 與後端 PasswordRules 相同
   const MAX_LENGTH = 100;
 
   const form = ref({ currentPassword: "", newPassword: "", confirmPassword: "" });
   const formValid = ref(false);
-  const formRef = ref(null);
+  const formRef = ref<{ resetValidation: () => void } | null>(null);
   const isSubmitting = ref(false);
   // 錯誤訊息顯示在對話框內（SweetAlert 會被 v-dialog 的遮罩蓋住，無法點擊）
   const errorMessage = ref("");
   const showPasswords = ref(false);
 
   const rules = {
-    required: (v) => !!v || "此欄位為必填",
-    length: (v) => (v && v.length >= MIN_LENGTH && v.length <= MAX_LENGTH) || `密碼需為 ${MIN_LENGTH}～${MAX_LENGTH} 碼`,
-    differs: (v) => v !== form.value.currentPassword || "新密碼不能與目前的密碼相同",
-    matches: (v) => v === form.value.newPassword || "兩次輸入的密碼不一致",
+    required: (v: string) => !!v || "此欄位為必填",
+    length: (v: string) => (v && v.length >= MIN_LENGTH && v.length <= MAX_LENGTH) || `密碼需為 ${MIN_LENGTH}～${MAX_LENGTH} 碼`,
+    differs: (v: string) => v !== form.value.currentPassword || "新密碼不能與目前的密碼相同",
+    matches: (v: string) => v === form.value.newPassword || "兩次輸入的密碼不一致",
   };
 
   // 每次打開都清空
@@ -34,19 +35,12 @@
     }
   });
 
-  const errorText = (error) => {
-    const data = error.response?.data;
-    if (data?.message) return data.message;
-    const first = data?.errors && Object.values(data.errors).flat()[0]; // ASP.NET 模型驗證錯誤
-    return first || "請稍後再試";
-  };
-
   const submit = async () => {
     if (!formValid.value) return;
     isSubmitting.value = true;
     errorMessage.value = "";
     try {
-      const res = await axios.post("/AuthApi/change-password", {
+      const res = await axios.post<{ message?: string }>("/AuthApi/change-password", {
         currentPassword: form.value.currentPassword,
         newPassword: form.value.newPassword,
       });
@@ -58,7 +52,7 @@
         confirmButtonColor: "var(--incode-dark)",
       });
     } catch (error) {
-      errorMessage.value = errorText(error);
+      errorMessage.value = apiErrorMessage(error);
     } finally {
       isSubmitting.value = false;
     }

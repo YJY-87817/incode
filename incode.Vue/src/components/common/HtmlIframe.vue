@@ -11,63 +11,45 @@
   ></iframe>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch, nextTick, onBeforeUnmount } from "vue";
 
-const props = defineProps({
-  html: {
-    type: String,
-    default: "",
+const props = withDefaults(
+  defineProps<{
+    html?: string;
+    inline?: boolean;
+    minHeight?: number;
+    minWidth?: number;
+    textColor?: string;
+    fontSize?: string;
+    lineHeight?: string;
+    // sandbox 一律保留，且不允許執行腳本（第二層防護：內容已先經 DOMPurify 過濾，萬一漏網也不會執行）。
+    // allow-same-origin：讓父頁面能讀取內容高度；allow-popups(-to-escape-sandbox)：內文連結（target=_blank）可以開新分頁。
+    // 不要加 allow-scripts：與 allow-same-origin 同時存在時，iframe 內的腳本可以自行移除 sandbox。
+    sandbox?: string;
+    includeFontAwesome?: boolean;
+    includeMaterialIcons?: boolean;
+    extraCss?: string;
+  }>(),
+  {
+    html: "",
+    inline: false,
+    minHeight: 120,
+    minWidth: 0,
+    textColor: "",
+    fontSize: "",
+    lineHeight: "",
+    sandbox: "allow-same-origin allow-popups allow-popups-to-escape-sandbox",
+    includeFontAwesome: true,
+    includeMaterialIcons: true,
+    extraCss: "",
   },
-  inline: {
-    type: Boolean,
-    default: false,
-  },
-  minHeight: {
-    type: Number,
-    default: 120,
-  },
-  minWidth: {
-    type: Number,
-    default: 0,
-  },
-  textColor: {
-    type: String,
-    default: "",
-  },
-  fontSize: {
-    type: String,
-    default: "",
-  },
-  lineHeight: {
-    type: String,
-    default: "",
-  },
-  // sandbox 一律保留，且不允許執行腳本（第二層防護：內容已先經 DOMPurify 過濾，萬一漏網也不會執行）。
-  // allow-same-origin：讓父頁面能讀取內容高度；allow-popups(-to-escape-sandbox)：內文連結（target=_blank）可以開新分頁。
-  // 不要加 allow-scripts：與 allow-same-origin 同時存在時，iframe 內的腳本可以自行移除 sandbox。
-  sandbox: {
-    type: String,
-    default: "allow-same-origin allow-popups allow-popups-to-escape-sandbox",
-  },
-  includeFontAwesome: {
-    type: Boolean,
-    default: true,
-  },
-  includeMaterialIcons: {
-    type: Boolean,
-    default: true,
-  },
-  extraCss: {
-    type: String,
-    default: "",
-  },
-});
+);
 
-const frame = ref(null);
+const frame = ref<HTMLIFrameElement | null>(null);
 const height = ref(props.minHeight);
 const width = ref(props.minWidth || 0);
-let resizeObserver = null;
+let resizeObserver: ResizeObserver | null = null;
 
 const baseCss = computed(() => {
   const colorRule = props.textColor ? `color: ${props.textColor};` : "";
@@ -115,7 +97,7 @@ const baseCss = computed(() => {
   `;
 });
 
-const stripScripts = (html) => {
+const stripScripts = (html: string): string => {
   if (!html) return "";
 
   // 先用正則移除可能的 script 標籤（避免不完整標記被 DOMParser 保留）
