@@ -1,0 +1,14 @@
+{
+  // TypeScript 逐步導入：.js 與沒有 lang="ts" 的 .vue 不做型別檢查（checkJs: false），
+  // 已改成 .ts / <script setup lang="ts"> 的檔案以 strict 檢查（npm run typecheck，CI 會執行）
+  "extends": "@vue/tsconfig/tsconfig.dom.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "types": ["vite/client"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.vue"]
+}

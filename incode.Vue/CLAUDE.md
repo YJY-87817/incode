@@ -107,10 +107,13 @@ src/
 
 - `npm ci`（依 `package-lock.json` 安裝；新增 / 升級套件用 `npm install <套件>` 並一併提交 lockfile）、`npm run dev`、`npm run build`
 - `vite.config.js`：`incode.Vue/` 下有 `key.pem` / `cert.pem`（已 gitignore）時 dev server 使用 HTTPS，沒有時改為 HTTP；`npm run build` 不需要憑證
-- CI（repo 根目錄 `.github/workflows/ci.yml`）在 Linux 執行 `npm ci` + `npm run lint` + `npm test` + `npm run build`，匯入路徑大小寫錯誤會讓 PR 檢查失敗
+- CI（repo 根目錄 `.github/workflows/ci.yml`）在 Linux 執行 `npm ci` + `npm run lint` + `npm run typecheck` + `npm test` + `npm run build`，匯入路徑大小寫錯誤會讓 PR 檢查失敗
 - `npm run lint`（ESLint 9 flat config `eslint.config.mjs`：`eslint:recommended` + `vue/flat/essential`，CI 會執行，有錯誤時 PR 檢查失敗）、`npm run lint:fix`；
   格式交給 Prettier（`npm run format`，ESLint 不檢查格式；既有檔案尚未整批格式化，不要順手整檔格式化造成大 diff）
-- 單元測試：`npm test`（Vitest + jsdom，測試檔與原始檔同資料夾 `*.test.js`；涵蓋 sanitizeHtml、safeChatHtml、pointShopUtils、authInterceptor），CI 會執行。`toSafeHtml` 已從 `ChatWidget.vue` 抽到 `utils/safeChatHtml.js`。曾以 Playwright（環境內建 Chromium）+ 攔截 API 回應的方式做瀏覽器冒煙測試
+- **TypeScript（逐步導入中）**：`tsconfig.json`（`@vue/tsconfig` + `allowJs`），`npm run typecheck`（`vue-tsc --noEmit`，CI 會執行）。
+  只檢查 `.ts` 與 `<script setup lang="ts">` 的 `.vue`（strict），`.js` 與 JS 的 `.vue` 不檢查（`checkJs: false`），兩者可以互相 import。
+  **新檔案用 TS 寫**；修改既有元件時可以順手改成 `lang="ts"`，不要一次大量轉換。ESLint 對 `.ts` 另外套用 `typescript-eslint` recommended。
+- 單元測試：`npm test`（Vitest + jsdom，測試檔與原始檔同資料夾 `*.test.js` / `*.test.ts`；涵蓋 sanitizeHtml、safeChatHtml、pointShopUtils、authInterceptor），CI 會執行。`toSafeHtml` 已從 `ChatWidget.vue` 抽到 `utils/safeChatHtml.js`。曾以 Playwright（環境內建 Chromium）+ 攔截 API 回應的方式做瀏覽器冒煙測試
 
 ## 已知問題
 
