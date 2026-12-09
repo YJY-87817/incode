@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// 新版論壇編輯器：發新主題（可同時建立委託）與編輯自己的主題。
-// 草稿每種內容一份（新主題一份、每篇文章的編輯各一份），輸入時自動存在 localStorage，下次開啟自動還原；
+// 新版論壇編輯器：發新主題（可同時建立委託）、回覆主題（回文）與編輯自己的主題 / 回文 / 留言。
+// 草稿每種內容一份（新主題一份、每個主題的回文一份、每篇文章的編輯各一份），輸入時自動存在 localStorage，下次開啟自動還原；
 // 送出成功或按「捨棄草稿」時刪除。錯誤訊息顯示在對話框內（SweetAlert 會被 v-dialog 的遮罩蓋住）
 import { computed, nextTick, ref, watch } from "vue";
 import { useDisplay } from "vuetify";
@@ -16,6 +16,7 @@ import { loadDraft, type DraftTarget } from "@/utils/forumDraft";
 import { buildCategoryTree } from "@/utils/forumCategories";
 import { apiErrorMessage } from "@/utils/apiError";
 import { toAbsoluteUrl } from "@/utils/contentBody";
+import { buildReplyTitle } from "@/utils/forumThread";
 import {
   TITLE_MAX_LENGTH,
   buildEntrustPayload,
@@ -26,16 +27,22 @@ import {
   type ComposeForm,
 } from "@/utils/forumCompose";
 
-/** post：發新主題（categoryId 為預先選好的分類）；edit：編輯自己的主題（body 為內文檔路徑或 HTML） */
+/**
+ * post：發新主題（categoryId 為預先選好的分類）；reply：回覆主題（回文，不需要標題）；
+ * edit：編輯自己的內容（body 為內文檔路徑或 HTML；version 為文章的更新時間，用來判斷草稿之後文章是否被修改過；
+ *   hideTitle 時不顯示標題、送出原本的標題，用於回文與留言）
+ */
 export type ComposeTarget =
   | { mode: "post"; categoryId: number | null }
-  | { mode: "edit"; contentId: number; title: string; body: string | null };
+  | { mode: "reply"; topicId: number; topicTitle: string }
+  | { mode: "edit"; contentId: number; title: string; body: string | null; version: string | null; hideTitle?: boolean };
 
 const props = defineProps<{ target: ComposeTarget | null }>();
 const open = defineModel<boolean>({ required: true });
-const emit = defineEmits<{ saved: [contentId: number, mode: "post" | "edit"] }>();
+const emit = defineEmits<{ saved: [contentId: number, mode: ComposeTarget["mode"]] }>();
 
 const POST_TYPE = 1;
+const REPLY_TYPE = 2;
 
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
@@ -57,11 +64,23 @@ const snackbar = ref<string | null>(null);
 
 const mode = computed(() => props.target?.mode ?? "post");
 const isEdit = computed(() => mode.value === "edit");
+const isPost = computed(() => mode.value === "post");
+const showTitle = computed(() => {
+  const target = props.target;
+  return target?.mode === "post" || (target?.mode === "edit" && !target.hideTitle);
+});
+const dialogTitle = computed(() => {
+  const target = props.target;
+  if (target?.mode === "reply") return `回覆：${target.topicTitle}`;
+  return target?.mode === "edit" ? "編輯" : "發佈新主題";
+});
 const userId = computed(() => authStore.user?.id ?? null);
 const draftTarget = computed<DraftTarget | null>(() => {
   const target = props.target;
   if (!target) return null;
-  return target.mode === "post" ? { kind: "topic" } : { kind: "edit", contentId: target.contentId };
+  if (target.mode === "post") return { kind: "topic" };
+  if (target.mode === "reply") return { kind: "reply", contentId: target.topicId };
+  return { kind: "edit", contentId: target.contentId };
 });
 
 const isReady = computed(() => open.value && !loading.value && !loadError.value);
@@ -72,11 +91,11 @@ const shouldKeep = (value: ComposeForm) =>
     ? !!original.value && (value.title !== original.value.title || value.body !== original.value.body)
     : composeHasInput(value);
 
-/** 存進草稿的資料：編輯時另外記下草稿是以哪一版內文（內文檔路徑）為基礎 */
-type DraftData = ComposeForm & { baseBody?: string | null };
+/** 存進草稿的資料：編輯時另外記下草稿是以哪一版文章（更新時間）為基礎 */
+type DraftData = ComposeForm & { baseVersion?: string | null };
 const draftData = computed<DraftData>(() => {
   const target = props.target;
-  return target?.mode === "edit" ? { ...form.value, baseBody: target.body } : form.value;
+  return target?.mode === "edit" ? { ...form.value, baseVersion: target.version } : form.value;
 });
 
 const autosave = useDraftAutosave<DraftData>({
@@ -104,10 +123,10 @@ const autosaveText = computed(() => {
   return "";
 });
 
-/** 下載要編輯的內文；body 已是 HTML 時直接使用。失敗回傳 null */
+/** 下載要編輯的內文；body 是內文檔路徑（/contents/xxx.html）時下載，其他（HTML、舊的純文字留言）直接使用。失敗回傳 null */
 const loadBodyHtml = async (body: string | null): Promise<string | null> => {
   if (!body) return "";
-  if (/<[^>]+>/.test(body)) return body;
+  if (!/^\/contents\/[^<>]+\.html?$/i.test(body.trim())) return body;
   try {
     return await apiClient.get<string>(toAbsoluteUrl(body), { responseType: "text" });
   } catch (err) {
@@ -139,6 +158,9 @@ const initialize = async () => {
     } else {
       form.value = emptyComposeForm(target.categoryId);
     }
+  } else if (target.mode === "reply") {
+    form.value = draft ? { ...emptyComposeForm(), body: normalizeComposeForm(draft.data).body } : emptyComposeForm();
+    if (draft) restoredAt.value = draft.savedAt;
   } else {
     loading.value = true;
     form.value = emptyComposeForm();
@@ -155,7 +177,7 @@ const initialize = async () => {
       const restored = normalizeComposeForm(draft.data);
       form.value = { ...emptyComposeForm(), title: restored.title, body: restored.body };
       restoredAt.value = draft.savedAt;
-      staleDraft.value = (draft.data.baseBody ?? null) !== target.body;
+      staleDraft.value = (draft.data.baseVersion ?? null) !== target.version;
     } else {
       form.value = { ...emptyComposeForm(), title: target.title, body: html };
     }
@@ -200,7 +222,7 @@ const discardDraft = () => {
 watch(
   () => [topicStore.categoriesLoaded, topicStore.categories, form.value.categoryId] as const,
   ([loaded, categories, categoryId]) => {
-    if (!isEdit.value && loaded && categoryId && !categories.some((c) => c.id === categoryId)) {
+    if (isPost.value && loaded && categoryId && !categories.some((c) => c.id === categoryId)) {
       form.value.categoryId = null;
     }
   },
@@ -216,7 +238,7 @@ const onCategoryCreated = (id: number) => {
 const submit = async () => {
   const target = props.target;
   if (!target || submitting.value || !isReady.value) return;
-  error.value = validateCompose(form.value, target.mode);
+  error.value = validateCompose(form.value, target.mode, new Date(), { requireTitle: showTitle.value });
   if (error.value) return;
 
   submitting.value = true;
@@ -224,8 +246,19 @@ const submit = async () => {
   try {
     let contentId: number;
     if (target.mode === "edit") {
-      await contentApi.updateContent(target.contentId, { title, body: form.value.body });
+      await contentApi.updateContent(target.contentId, {
+        title: target.hideTitle ? target.title : title,
+        body: form.value.body,
+      });
       contentId = target.contentId;
+    } else if (target.mode === "reply") {
+      const created = await contentApi.createContent({
+        parentContentId: target.topicId,
+        title: buildReplyTitle(target.topicTitle),
+        body: form.value.body,
+        type: REPLY_TYPE,
+      });
+      contentId = created.contentId;
     } else if (form.value.entrustEnabled) {
       const res = await contentApi.createContentWithEntrustMission({
         categoryId: form.value.categoryId,
@@ -261,7 +294,7 @@ const submit = async () => {
   <v-dialog v-model="open" :fullscreen="smAndDown" max-width="880" scrollable :persistent="submitting">
     <v-card class="compose-dialog">
       <v-card-title class="d-flex align-center justify-space-between py-3">
-        <span class="compose-dialog__title">{{ isEdit ? "編輯文章" : "發佈新主題" }}</span>
+        <span class="compose-dialog__title text-truncate">{{ dialogTitle }}</span>
         <v-btn icon="mdi-close" variant="text" aria-label="關閉" :disabled="submitting" @click="open = false" />
       </v-card-title>
       <v-divider />
@@ -284,7 +317,7 @@ const submit = async () => {
             {{ error }}
           </v-alert>
 
-          <div v-if="!isEdit" class="mb-4">
+          <div v-if="isPost" class="mb-4">
             <div class="d-flex align-start gap-2">
               <v-autocomplete
                 v-model="form.categoryId"
@@ -317,6 +350,7 @@ const submit = async () => {
           </div>
 
           <v-text-field
+            v-if="showTitle"
             v-model="form.title"
             label="標題"
             :counter="TITLE_MAX_LENGTH"
@@ -331,7 +365,7 @@ const submit = async () => {
             <TiptapEditor v-model="form.body" placeholder="分享你的想法…（可以貼上圖片或 YouTube 連結）" />
           </div>
 
-          <template v-if="!isEdit">
+          <template v-if="isPost">
             <v-switch
               v-model="form.entrustEnabled"
               color="primary"
@@ -363,7 +397,7 @@ const submit = async () => {
         </v-btn>
         <v-btn variant="text" :disabled="submitting" @click="open = false">關閉</v-btn>
         <v-btn color="primary" variant="flat" :loading="submitting" :disabled="!isReady" @click="submit">
-          {{ isEdit ? "儲存變更" : "發佈" }}
+          {{ isEdit ? "儲存變更" : isPost ? "發佈" : "送出回覆" }}
         </v-btn>
       </v-card-actions>
     </v-card>

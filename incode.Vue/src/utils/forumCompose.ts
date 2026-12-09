@@ -62,11 +62,21 @@ export const todayDateString = (now = new Date()): string => {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 };
 
-/** 檢查表單，回傳第一個錯誤訊息（沒有錯誤回傳 null）。編輯時不能改分類與委託 */
-export const validateCompose = (form: ComposeForm, mode: "post" | "edit", now = new Date()): string | null => {
+export type ComposeMode = "post" | "reply" | "edit";
+
+/**
+ * 檢查表單，回傳第一個錯誤訊息（沒有錯誤回傳 null）。
+ * 只有發新主題要選分類、可以建立委託；requireTitle 為 false（回文、編輯回文 / 留言）時不檢查標題
+ */
+export const validateCompose = (
+  form: ComposeForm,
+  mode: ComposeMode,
+  now = new Date(),
+  { requireTitle = mode !== "reply" }: { requireTitle?: boolean } = {},
+): string | null => {
   if (mode === "post" && !form.categoryId) return "請選擇分類";
   const title = form.title.trim();
-  if (!title) return "請輸入標題";
+  if (requireTitle && !title) return "請輸入標題";
   if (title.length > TITLE_MAX_LENGTH) return `標題最多 ${TITLE_MAX_LENGTH} 字`;
   if (!bodyHasContent(form.body)) return "請輸入內文";
 

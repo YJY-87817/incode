@@ -760,7 +760,7 @@ incode/
     - **草稿改為每種內容一份並自動保存**（原本是可以有多份、要手動最小化的草稿側欄）：新主題一份、每篇文章的編輯各一份，停止輸入 0.8 秒後存到 localStorage
       （`utils/forumDraft.ts`，key 含會員 ID，換帳號不會看到別人的草稿），關閉對話框 / 關閉頁面時立即儲存，下次開啟自動還原並顯示保存時間；
       送出成功或「捨棄草稿」（兩段確認）時刪除。編輯時與原文相同不保留草稿；內嵌 base64 圖片超過 localStorage 容量時顯示「草稿太大，無法自動儲存」
-      編輯的草稿記下以哪一版內文為基礎，文章之後在別處被修改過時，還原時警告「儲存會覆蓋那些修改」；還原的分類已不存在 / 停用時清空讓使用者重選。
+      編輯的草稿記下以哪一版文章為基礎（文章的更新時間，修正紀錄 67 之前是內文檔路徑），文章之後在別處被修改過時，還原時警告「儲存會覆蓋那些修改」；還原的分類已不存在 / 停用時清空讓使用者重選。
       登出後草稿仍留在 localStorage（以會員 ID 區分，其他帳號在畫面上看不到；共用電腦上可從瀏覽器的儲存空間讀到）
     - 個人頁的「編輯」改為在個人頁直接開啟新版編輯器，儲存後重新讀取該篇更新卡片（原本要跳到論壇頁、等頁面掛載後才開啟舊的編輯視窗）
     - 委託的截止日期改為送出「那一天 23:59:59」：後端以時間比對，原本只送日期（當天 00:00），選今天一律被判定為「截止時間不能是過去時間」
@@ -770,6 +770,21 @@ incode/
     - 測試：`utils/forumDraft.test.ts`、`utils/forumCompose.test.ts`、`composables/useDraftAutosave.test.ts`；以 Playwright 攔截 API 實測：帶入目前分類、空白送出的錯誤、
       自動儲存與重新整理後還原、還原的分類已不存在時清空、新增分類並選取、委託欄位檢查、後端錯誤（點數不足）顯示且草稿保留、委託發文成功前往主題並刪除草稿；
       個人頁編輯：載入原文、未修改不存草稿、修改後關閉再開啟還原、文章在別處被修改後還原時的警告、捨棄草稿回到最新內容、儲存送出 PUT 並更新卡片，沒有 JS 錯誤
+
+67. 論壇重寫（第 3 批：新版討論串頁，開發期間在 `/forum/t/:id`，舊版 `/forum/:id` 仍在使用，第 4 批切換）：
+    - 後端新增 `GET api/ThreadApi/{id}`（主題 + 分類 + 最新一筆委託的摘要）與 `GET api/ThreadApi/{id}/posts?type=&page=&pageSize=&order=oldest|newest`
+      （主題 → 回文 2 / 留言 3、回文 → 留言 3、留言 → 留言回覆 4，類型依 `ContentTypes.AllowedParentTypes` 檢查），不需登入（`Services/Contents/ThreadService`），回應為 `ResultDTO`。
+      每一篇一次回傳**內文 HTML**（讀內文檔）、作者大頭貼、讚數、登入者自己的互動、下一層的數量；只回傳公開中的內容（父內容 / 主題不是公開中回 404）。
+      舊版討論串頁先取清單、再逐篇下載內文檔、逐篇以 `pageSize=1` 查留言數。`ContentService.BuildMyInteractions` 改為 internal 共用
+    - 前端 `views/contents/ThreadView.vue`：主題（分類、委託摘要、內文、按讚、收藏、留言）、回文（分頁與排序在網址 `?page=&order=`、樓層、最佳解答標示）、
+      `components/contents/forum/ThreadPostCard.vue`（內文經 `normalizeRichContent` 過濾後放進 sandbox 的 `HtmlIframe`）、`CommentList.vue`（留言與留言回覆，「載入更多」，
+      純文字輸入跳脫後存成 HTML 並保留換行，Enter 送出、注音 / 拼音選字的 Enter 不送出；留言預設收合，展開時才載入）。按讚 / 收藏 / 刪除 / 開啟編輯器由 `composables/useThreadContext.ts` 以 provide / inject 共用
+    - 回覆主題用新版編輯器（`ComposeDialog` 的 `reply` 模式，不需要標題，送出「Re: 主題標題」；每個主題一份草稿 `reply-{主題 ID}`），送出後前往新回文所在的頁並捲動過去；
+      編輯回文 / 留言用編輯器的 `hideTitle`（送出原本的標題）。編輯器只在內文是 `/contents/*.html`（含空白的舊檔名也算）時下載，其他（舊的純文字留言）直接編輯；編輯草稿改以文章的更新時間（`version`）判斷是否過期
+    - 工具 `utils/forumThread.ts`（回覆標題、留言轉 HTML、是否編輯過、委託狀態文字）；`validateCompose` 新增 `requireTitle`
+    - 尚未包含（第 4 批）：打賞、選最佳解答（目前只標示）、檢舉、隱藏；列表與其他頁面的連結仍指向舊版 `/forum/:id`
+    - 測試：後端 `ThreadApiTests`（內文 / 大頭貼 / 數量、分頁與排序、登入者的互動、留言下一層是留言回覆、刪除的內容與錯誤的類型 404）；前端 `utils/forumThread.test.ts`；
+      以 Playwright 攔截 API 實測：主題與委託摘要、最佳解答標示、樓層、留言（預設收合、`<script>` 被過濾、輸入法選字的 Enter 不送出、新留言跳脫與換行、數量更新）、按讚、分頁與排序、回覆主題後前往新回文、刪除回文、找不到的主題，沒有 JS 錯誤
 
 ## 全專案檢查結果（2026-11）
 

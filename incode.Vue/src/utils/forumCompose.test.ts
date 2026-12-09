@@ -35,6 +35,10 @@ describe("forumCompose", () => {
     expect(validateCompose({ ...validPost(), title: "  " }, "post", NOW)).toBe("請輸入標題");
     expect(validateCompose({ ...validPost(), title: "a".repeat(201) }, "post", NOW)).toBe("標題最多 200 字");
     expect(validateCompose({ ...validPost(), body: "<p> </p>" }, "post", NOW)).toBe("請輸入內文");
+    // 回文不需要標題與分類；編輯回文 / 留言不檢查標題
+    expect(validateCompose({ ...validPost(), categoryId: null, title: "" }, "reply", NOW)).toBeNull();
+    expect(validateCompose({ ...validPost(), title: "" }, "edit", NOW, { requireTitle: false })).toBeNull();
+    expect(validateCompose({ ...validPost(), title: "" }, "edit", NOW)).toBe("請輸入標題");
     // 編輯不檢查分類
     expect(validateCompose({ ...validPost(), categoryId: null }, "edit", NOW)).toBeNull();
   });
