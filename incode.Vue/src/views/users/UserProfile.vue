@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import { ref, computed, watch, nextTick } from "vue";
+  import { ref, computed, watch } from "vue";
   import { useRoute, useRouter } from "vue-router";
   import { useUserStore } from "@/stores/users/user";
   import { useAuthStore } from "@/stores/users/auth";
@@ -9,13 +9,11 @@
   import DefaultFooter from "@/components/layout/FooterCentered.vue";
   import FollowListDialog from "@/components/users/FollowListDialog.vue";
   import UserProfileCard from "@/components/users/UserProfileCard.vue";
+  import ComposeDialog, { type ComposeTarget } from "@/components/contents/forum/ComposeDialog.vue";
   import { buildPostCard, type PostCard } from "@/utils/postPreview";
   import contentApi from "@/api/contentApi";
   import contentInteractionApi from "@/api/contentInteractionApi";
-  import { useForumStore } from "@/stores/forumStore";
   import { useLoginGuardAlert } from "@/composables/useLoginGuardAlert";
-  import apiClient from "@/api/request";
-  import { toAbsoluteUrl } from "@/utils/contentBody";
   import { apiErrorMessage } from "@/utils/apiError";
   import type { FollowTab } from "@/types/users";
   import type { ContentDto, MemberInteractionCategoryId } from "@/types/contents";
@@ -134,41 +132,28 @@
   const toast = (title: string, icon: "success" | "info" = "success") =>
     Swal.fire({ title, icon, timer: 1500, showConfirmButton: false });
 
-  // 內文：body 是內文檔路徑時下載（失敗回傳 null，與「內文是空的」區分）
-  const loadBodyHtml = async (body: string | null): Promise<string | null> => {
-    if (!body || !body.toLowerCase().endsWith(".html")) return body || "";
-    try {
-      return await apiClient.get<string>(toAbsoluteUrl(body), { responseType: "text" });
-    } catch (error) {
-      console.error("讀取內文失敗:", error);
-      return null;
-    }
+  // 自己的文章：在這一頁開啟新版編輯器（編輯器自己下載內文）；儲存後重新讀取這篇文章更新卡片
+  const composeOpen = ref(false);
+  const composeTarget = ref<ComposeTarget | null>(null);
+
+  const editPost = (item: ProfilePostCard) => {
+    if (busyPostId.value) return;
+    composeTarget.value = { mode: "edit", contentId: item.id, title: item.title, body: item.body };
+    composeOpen.value = true;
   };
 
-  // 自己的文章：在論壇開啟編輯視窗（內文存成檔案，先下載 HTML 再交給論壇的編輯模式）
-  const editPost = async (item: ProfilePostCard) => {
-    if (busyPostId.value) return;
-    busyPostId.value = item.id;
+  const onPostSaved = async (contentId: number) => {
+    toast("已更新");
     try {
-      const html = await loadBodyHtml(item.body);
-      if (html === null) {
-        Swal.fire({ icon: "error", title: "無法讀取文章內容", text: "請稍後再試" });
-        return;
+      const updated = await contentApi.getContent(contentId);
+      const card = await toProfileCard(updated);
+      const index = postsItems.value.findIndex((p) => p.id === contentId);
+      if (index >= 0) {
+        // 收藏狀態是「登入者對這篇的互動」，單篇查詢不一定有，沿用原本的值
+        postsItems.value[index] = { ...card, bookmarked: postsItems.value[index].bookmarked };
       }
-      const forumStore = useForumStore();
-      // 論壇的編輯視窗（NewTopicModal）在「打開」這個變化發生時才同步分類等欄位，
-      // 所以要等論壇頁掛載後才開啟編輯模式（先關閉，避免 persist 留下開啟狀態）
-      forumStore.toggleNewTopicModal(false);
-      await router.push(`/forum/${item.id}`);
-      await nextTick();
-      forumStore.openEditMode(item.id, {
-        title: item.title,
-        contentHtml: html,
-        categoryId: item.categoryId,
-        type: 1,
-      });
-    } finally {
-      busyPostId.value = null;
+    } catch (error) {
+      console.error("重新讀取文章失敗:", error);
     }
   };
 
@@ -364,6 +349,7 @@
 
   <FollowListDialog v-if="userProfile.id" v-model="showFollowDialog" :user-id="userProfile.id"
     :initial-tab="followDialogTab" />
+  <ComposeDialog v-model="composeOpen" :target="composeTarget" @saved="onPostSaved" />
   <DefaultFooter />
 </template>
 

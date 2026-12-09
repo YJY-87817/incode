@@ -1,9 +1,8 @@
 <script setup lang="ts">
 // 新版論壇列表頁（/forum）。查詢條件（分類、排序、頁碼）放在網址的 query，可以分享與上一頁返回。
-// 過渡期：討論串頁（/forum/:id）與發文視窗仍是舊版（NewTopicModal + 草稿側欄），新版編輯器完成後移除
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+// 過渡期：討論串頁（/forum/:id）仍是舊版。發新主題用新版編輯器（ComposeDialog），發文成功後前往該主題
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter, type LocationQueryRaw } from "vue-router";
-import { CONTENT_TYPES, useForumStore } from "@/stores/forumStore";
 import {
   TOPIC_SORTS,
   isTopicSort,
@@ -13,7 +12,6 @@ import {
 } from "@/stores/contents/topicListStore";
 import { buildCategoryTree, findCategoryName } from "@/utils/forumCategories";
 import { useLoginGuardAlert } from "@/composables/useLoginGuardAlert";
-import { useDraftSidebar } from "@/composables/useForumDraftSidebar";
 import { apiErrorMessage } from "@/utils/apiError";
 import { alertError } from "@/utils/pointShopSwal";
 import type { ContentListItem } from "@/types/contents";
@@ -22,15 +20,12 @@ import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
 import DefaultFooter from "@/components/layout/FooterCentered.vue";
 import CategoryNav from "@/components/contents/forum/CategoryNav.vue";
 import TopicCard from "@/components/contents/forum/TopicCard.vue";
-import NewTopicModal from "@/components/contents/NewTopicModal.vue";
-import NewTopicSidebar from "@/components/contents/NewTopicSidebar.vue";
+import ComposeDialog, { type ComposeTarget } from "@/components/contents/forum/ComposeDialog.vue";
 
 const route = useRoute();
 const router = useRouter();
 const store = useTopicListStore();
-const forumStore = useForumStore();
 const { ensureLoggedIn } = useLoginGuardAlert();
-const { shouldShowSidebar } = useDraftSidebar();
 
 const DEFAULT_SORT: TopicSort = "latest";
 
@@ -112,34 +107,28 @@ const handleLike = async (topic: ContentListItem) => {
   }
 };
 
-// ========== 發文（過渡期沿用舊版編輯視窗） ==========
+// ========== 發文 ==========
+const composeOpen = ref(false);
+const composeTarget = ref<ComposeTarget | null>(null);
+
 const openNewTopicModal = async () => {
   if (!(await ensureLoggedIn("請先登入後操作"))) return;
-  Object.assign(forumStore.newTopic, {
-    title: "",
-    body: "",
-    categoryId: query.value.categoryId,
-    parentContentId: null,
-    categorySearch: "",
-    mode: "post",
-    contentType: CONTENT_TYPES.POST,
-  });
-  forumStore.toggleNewTopicSidebar(false);
-  forumStore.toggleNewTopicModal(true);
+  composeTarget.value = { mode: "post", categoryId: query.value.categoryId };
+  composeOpen.value = true;
 };
 
-// 舊版編輯視窗發文成功後會呼叫 forumStore.fetchTopics()，這時重新載入新版列表
-const stopActionListener = forumStore.$onAction(({ name, after }) => {
-  if (name === "fetchTopics") after(() => loadTopics());
-});
+// 發文成功後前往新主題（委託的回應沒有文章 ID 時留在列表並重新載入）
+const onSaved = (contentId: number) => {
+  if (contentId > 0) {
+    router.push({ name: "forum-thread", params: { id: String(contentId) } });
+  } else {
+    loadTopics();
+  }
+};
 
 onMounted(() => {
   store.fetchCategories();
-  // 舊版編輯視窗的分類選單讀取 forumStore.categories
-  forumStore.fetchCategories();
 });
-
-onUnmounted(stopActionListener);
 </script>
 
 <template>
@@ -179,9 +168,6 @@ onUnmounted(stopActionListener);
           @select="selectCategory"
           @retry="store.fetchCategories()"
         />
-        <div v-if="shouldShowSidebar" class="forum-home__drafts mt-3">
-          <NewTopicSidebar />
-        </div>
       </aside>
 
       <main class="col-md-9">
@@ -245,7 +231,7 @@ onUnmounted(stopActionListener);
     </div>
   </div>
 
-  <NewTopicModal />
+  <ComposeDialog v-model="composeOpen" :target="composeTarget" @saved="onSaved" />
   <DefaultFooter />
 </template>
 

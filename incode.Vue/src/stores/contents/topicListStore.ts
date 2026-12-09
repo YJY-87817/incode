@@ -85,6 +85,17 @@ export const useTopicListStore = defineStore("topicList", () => {
     }
   };
 
+  /** 新增分類（會員可新增，後端檢查名稱長度與父分類）；成功後重新載入分類清單 */
+  const createCategory = async (payload: {
+    name: string;
+    description: string | null;
+    parentCategoryId: number | null;
+  }): Promise<CategoryDto> => {
+    const created = await apiClient.post<CategoryDto>("/CategoryApi", payload);
+    await fetchCategories();
+    return created;
+  };
+
   /** 按讚 / 取消按讚（同一個 API 再送一次就是取消）；回傳是否已按讚 */
   const toggleLike = async (topic: ContentListItem): Promise<boolean> => {
     const res = await contentInteractionApi.postInteraction({
@@ -111,6 +122,7 @@ export const useTopicListStore = defineStore("topicList", () => {
     loadedQuery,
     fetchCategories,
     fetchTopics,
+    createCategory,
     toggleLike,
   };
 });
