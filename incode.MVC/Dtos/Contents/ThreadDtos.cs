@@ -37,6 +37,16 @@ namespace incode.MVC.Dtos.Contents
     public int? BestContentId { get; set; }
   }
 
+  /// <summary>某篇內容在討論串中的位置（舊連結 /forum/{回文或留言 ID} 導向所屬主題）</summary>
+  public class ThreadLocationDto
+  {
+    public int TopicId { get; set; }
+    /// <summary>所屬的回文（內容本身是回文，或是回文底下的留言 / 留言回覆）；直接掛在主題底下的留言為 null</summary>
+    public int? ReplyId { get; set; }
+    /// <summary>回文在「由舊到新」排序中的頁碼（沒有回文時為 1）</summary>
+    public int Page { get; set; } = 1;
+  }
+
   public class ThreadDetailDto
   {
     public ThreadPostDto Topic { get; set; } = new();

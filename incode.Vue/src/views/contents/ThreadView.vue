@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// 新版討論串頁（開發期間在 /forum/t/:id，舊版 /forum/:id 之後換成這頁）。
-// 主題（內文、按讚、收藏、留言）、回文（分頁，網址 ?page=&order=）、回覆與編輯用新版編輯器（ComposeDialog）
+// 討論串頁（/forum/:id）。主題（內文、按讚、收藏、留言）、回文（分頁，網址 ?page=&order=）、打賞、最佳解答、隱藏、檢舉；
+// 回覆與編輯用新版編輯器（ComposeDialog）。id 是回文 / 留言時（舊連結、我的按讚 / 收藏）導向所屬主題的那一頁並捲動到該回文（#post-{id}）
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import threadApi from "@/api/threadApi";
@@ -10,6 +10,7 @@ import DefaultNavbar from "@/components/layout/NavbarDefault.vue";
 import DefaultFooter from "@/components/layout/FooterCentered.vue";
 import ThreadPostCard from "@/components/contents/forum/ThreadPostCard.vue";
 import ComposeDialog, { type ComposeTarget } from "@/components/contents/forum/ComposeDialog.vue";
+import TipDialog from "@/components/contents/forum/TipDialog.vue";
 import { provideThreadContext, type ThreadContext } from "@/composables/useThreadContext";
 import { useLoginGuardAlert } from "@/composables/useLoginGuardAlert";
 import { useAuthStore } from "@/stores/users/auth";
@@ -19,7 +20,9 @@ import { entrustStatusLabel, isEntrustOpen } from "@/utils/forumThread";
 import type { MemberInteractionCategoryId, ThreadDetail, ThreadPost, ThreadPostOrder } from "@/types/contents";
 
 const LIKE: MemberInteractionCategoryId = 1;
+const HIDE: MemberInteractionCategoryId = 2;
 const BOOKMARK: MemberInteractionCategoryId = 3;
+const REPORT: MemberInteractionCategoryId = 4;
 const REPLY_TYPE = 2;
 const PAGE_SIZE = 20;
 
@@ -34,6 +37,11 @@ const page = computed(() => {
   return Number.isInteger(value) && value > 0 ? value : 1;
 });
 const order = computed<ThreadPostOrder>(() => (route.query.order === "newest" ? "newest" : "oldest"));
+/** 一開始就展開留言的主題 / 回文（從留言的連結導向時） */
+const openCommentsFor = computed(() => {
+  const value = Number(Array.isArray(route.query.open) ? route.query.open[0] : route.query.open);
+  return Number.isInteger(value) && value > 0 ? value : null;
+});
 
 const thread = ref<ThreadDetail | null>(null);
 const notFound = ref(false);
@@ -63,11 +71,47 @@ const loadThread = async () => {
     thread.value = data;
   } catch (err) {
     if (seq !== threadSeq) return;
-    if (apiErrorStatus(err) === 404) notFound.value = true;
-    else loadError.value = apiErrorMessage(err, "主題載入失敗，請稍後再試");
     thread.value = null;
+    if (apiErrorStatus(err) === 404) await redirectToTopic(seq);
+    else loadError.value = apiErrorMessage(err, "主題載入失敗，請稍後再試");
   }
 };
+
+/** id 不是主題（回文 / 留言）時導向所屬主題；找不到時顯示「找不到這個主題」 */
+const redirectToTopic = async (seq: number) => {
+  const contentId = topicId.value;
+  try {
+    const location = await threadApi.locate(contentId, PAGE_SIZE);
+    if (seq !== threadSeq) return;
+    if (location.topicId !== contentId) {
+      // 留言：展開所屬回文（或主題）的留言（?open=），捲動到留言本身
+      const isComment = location.replyId !== contentId;
+      router.replace({
+        name: "forum-thread",
+        params: { id: String(location.topicId) },
+        query: {
+          ...(location.page > 1 ? { page: String(location.page) } : {}),
+          ...(isComment ? { open: String(location.replyId ?? location.topicId) } : {}),
+        },
+        hash: `#post-${contentId}`,
+      });
+      return;
+    }
+  } catch {
+    // 找不到時顯示「找不到這個主題」
+  }
+  if (seq === threadSeq) notFound.value = true;
+};
+
+// 網址的 #post-{id}：回文載入後捲動過去
+watch(
+  () => route.hash,
+  (hash) => {
+    const match = /^#post-(\d+)$/.exec(hash);
+    if (match) scrollTarget.value = Number(match[1]);
+  },
+  { immediate: true },
+);
 
 let repliesSeq = 0;
 const loadReplies = async () => {
@@ -87,7 +131,12 @@ const loadReplies = async () => {
     if (scrollTarget.value) {
       const id = scrollTarget.value;
       scrollTarget.value = null;
-      requestAnimationFrame(() => document.getElementById(`post-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      // 留言還在載入時先捲動到所屬的回文，留言載入後由 CommentList 捲動到留言本身
+      const fallback = openCommentsFor.value;
+      requestAnimationFrame(() =>
+        (document.getElementById(`post-${id}`) ?? (fallback ? document.getElementById(`post-${fallback}`) : null))
+          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      );
     }
   } catch (err) {
     if (seq !== repliesSeq) return;
@@ -157,14 +206,67 @@ const toggleInteraction = async (post: ThreadPost, categoryId: MemberInteraction
     try {
       const res = await contentInteractionApi.postInteraction({ interactionCategoryId: categoryId, contentId: post.contentId });
       const active = !res.isRemoved;
-      if (categoryId === LIKE) {
-        if (post.myInteractions.like !== active) post.likeCount = Math.max(0, post.likeCount + (active ? 1 : -1));
-        post.myInteractions = { ...post.myInteractions, like: active };
-      } else {
-        post.myInteractions = { ...post.myInteractions, bookmark: active };
+      if (categoryId === LIKE && post.myInteractions.like !== active) {
+        post.likeCount = Math.max(0, post.likeCount + (active ? 1 : -1));
       }
+      const key = ({ 1: "like", 2: "hide", 3: "bookmark", 4: "report" } as const)[categoryId];
+      post.myInteractions = { ...post.myInteractions, [key]: active };
+      if (categoryId === REPORT && active) notify("已檢舉，管理員會審核這篇內容");
     } catch (err) {
       alertError(apiErrorMessage(err, "操作失敗，請稍後再試"));
+    }
+  });
+};
+
+const snackbar = ref<string | null>(null);
+/** 每則訊息重新建立 snackbar：前一則還沒消失時，它的計時器不會把新訊息提早關掉 */
+const snackbarKey = ref(0);
+const notify = (message: string) => {
+  snackbar.value = message;
+  snackbarKey.value += 1;
+};
+
+// 打賞
+const tipOpen = ref(false);
+const tipPost = ref<ThreadPost | null>(null);
+const openTip = async (post: ThreadPost) => {
+  if (!(await ensureLoggedIn("請先登入後再打賞"))) return;
+  tipPost.value = post;
+  tipOpen.value = true;
+};
+
+// 最佳解答：只有委託人、委託徵求中、還沒選過時；不能選自己的內容（後端也會檢查）
+const canSelectBest = (post: ThreadPost) => {
+  const e = entrust.value;
+  return (
+    !!e &&
+    e.status === "open" &&
+    e.bestContentId === null &&
+    currentUserId.value !== null &&
+    e.userId === currentUserId.value &&
+    post.userId !== currentUserId.value &&
+    post.type !== 1
+  );
+};
+
+const selectBest = async (post: ThreadPost) => {
+  const e = entrust.value;
+  if (!e || !canSelectBest(post)) return;
+  const confirmed = await confirmDialog({
+    title: "選為最佳解答？",
+    text: `賞金 ${e.rewardPoints} 點會發給 ${post.username}，選擇後無法更改`,
+    confirmText: "確定",
+    icon: "question",
+  });
+  if (!confirmed) return;
+  await withBusy(post, async () => {
+    try {
+      await contentInteractionApi.bestAnswer({ entrustMissionId: e.entrustMissionId, contentId: post.contentId });
+      notify(`已選為最佳解答，賞金已發給 ${post.username}`);
+      await loadThread();
+    } catch (err) {
+      alertError(apiErrorMessage(err, "選擇最佳解答失敗，請稍後再試"));
+      await loadThread();
     }
   });
 };
@@ -190,9 +292,22 @@ provideThreadContext({
   topicTitle,
   currentUserId,
   bestContentId: computed(() => entrust.value?.bestContentId ?? null),
+  openCommentsFor,
   busyIds,
   toggleLike: (post) => toggleInteraction(post, LIKE, "請先登入後再按讚"),
   toggleBookmark: (post) => toggleInteraction(post, BOOKMARK, "請先登入後再收藏"),
+  toggleHide: (post) => toggleInteraction(post, HIDE, "請先登入後再隱藏"),
+  toggleReport: async (post) => {
+    if (!post.myInteractions.report) {
+      if (!(await ensureLoggedIn("請先登入後再檢舉"))) return;
+      const confirmed = await confirmDialog({ title: "檢舉這篇內容？", text: "管理員會審核被檢舉的內容", confirmText: "檢舉" });
+      if (!confirmed) return;
+    }
+    await toggleInteraction(post, REPORT, "請先登入後再檢舉");
+  },
+  openTip,
+  canSelectBest,
+  selectBest,
   adjustCommentCount: (post, delta) => {
     post.commentCount = Math.max(0, post.commentCount + delta);
   },
@@ -362,6 +477,8 @@ const entrustSummary = computed(() => {
   </div>
 
   <ComposeDialog v-model="composeOpen" :target="composeTarget" @saved="handleSaved" />
+  <TipDialog v-model="tipOpen" :post="tipPost" @tipped="(amount) => notify(`已打賞 ${amount} 點給 ${tipPost?.username ?? ''}`)" />
+  <v-snackbar :key="snackbarKey" :model-value="!!snackbar" timeout="3000" @update:model-value="snackbar = null">{{ snackbar }}</v-snackbar>
   <DefaultFooter />
 </template>
 

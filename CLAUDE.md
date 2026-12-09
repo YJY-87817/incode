@@ -771,7 +771,7 @@ incode/
       自動儲存與重新整理後還原、還原的分類已不存在時清空、新增分類並選取、委託欄位檢查、後端錯誤（點數不足）顯示且草稿保留、委託發文成功前往主題並刪除草稿；
       個人頁編輯：載入原文、未修改不存草稿、修改後關閉再開啟還原、文章在別處被修改後還原時的警告、捨棄草稿回到最新內容、儲存送出 PUT 並更新卡片，沒有 JS 錯誤
 
-67. 論壇重寫（第 3 批：新版討論串頁，開發期間在 `/forum/t/:id`，舊版 `/forum/:id` 仍在使用，第 4 批切換）：
+67. 論壇重寫（第 3 批：新版討論串頁，開發期間在 `/forum/t/:id`，第 4 批已切換為 `/forum/:id`）：
     - 後端新增 `GET api/ThreadApi/{id}`（主題 + 分類 + 最新一筆委託的摘要）與 `GET api/ThreadApi/{id}/posts?type=&page=&pageSize=&order=oldest|newest`
       （主題 → 回文 2 / 留言 3、回文 → 留言 3、留言 → 留言回覆 4，類型依 `ContentTypes.AllowedParentTypes` 檢查），不需登入（`Services/Contents/ThreadService`），回應為 `ResultDTO`。
       每一篇一次回傳**內文 HTML**（讀內文檔）、作者大頭貼、讚數、登入者自己的互動、下一層的數量；只回傳公開中的內容（父內容 / 主題不是公開中回 404）。
@@ -785,6 +785,23 @@ incode/
     - 尚未包含（第 4 批）：打賞、選最佳解答（目前只標示）、檢舉、隱藏；列表與其他頁面的連結仍指向舊版 `/forum/:id`
     - 測試：後端 `ThreadApiTests`（內文 / 大頭貼 / 數量、分頁與排序、登入者的互動、留言下一層是留言回覆、刪除的內容與錯誤的類型 404）；前端 `utils/forumThread.test.ts`；
       以 Playwright 攔截 API 實測：主題與委託摘要、最佳解答標示、樓層、留言（預設收合、`<script>` 被過濾、輸入法選字的 Enter 不送出、新留言跳脫與換行、數量更新）、按讚、分頁與排序、回覆主題後前往新回文、刪除回文、找不到的主題，沒有 JS 錯誤
+
+68. 論壇重寫（第 4 批：其餘互動與切換，重寫完成）：
+    - `/forum/:id` 改為新版討論串頁 `ThreadView.vue`（`/forum/t/:id` 轉址過去）。**id 是回文 / 留言時**（我的按讚 / 收藏、任務頁等連結）以新增的
+      `GET api/ThreadApi/locate/{contentId}?pageSize=`（所屬主題、回文、回文在「由舊到新」排序的頁碼；內容或任一層上層不是公開中時 404）導向主題的那一頁並捲動到該回文；
+      是留言時以 `?open={回文或主題 ID}` 展開所屬的留言並捲動到留言本身（留言回覆捲動到所屬回文）
+    - 補上互動：**打賞**（`TipDialog.vue`，預設 10 / 50 / 100 點或自訂，`POST api/ContentApi/{id}/tip`，點數不足等錯誤顯示在對話框內；舊版沒有打賞的畫面）、
+      **選最佳解答**（委託人在委託徵求中、還沒選過時，對別人的回文 / 留言顯示「選為最佳解答」，確認後呼叫既有的 `best-answer`，賞金發給對方）、
+      **隱藏**（只影響自己看到的畫面：收合並可以「顯示」，主題隱藏後不出現在列表）、**檢舉**（確認後送出，管理員在後台檢舉清單審核）；隱藏 / 檢舉在別人內容的「更多」選單（`PostMoreMenu.vue`），再按一次取消
+    - **刪除舊版論壇**：`ForumView`、`TopicListView`、`ThreadDetailView`、`TopicList`、`ThreadPost`、`InteractionButtons`、`QuickReplyBox`、`CategoryFilter`、`NewTopicModal`、`NewTopicSidebar`、`NewTopicBanners`、
+      `ForumPaginationCard`、`forumStore` 與 `stores/forum/`、論壇的 10 個 composable，以及只有它們使用的 `contentApi.getChildren`、`contentInteractionApi.getUserInteraction` / `getBestAnswerResolution`、
+      `contentBody` 的 `fetchBodyHtml` / `parseBodyContent` / `formatDate` 與相關型別、測試。保留 `TiptapEditor` / `lazyTiptapEditor`（新版編輯器使用）
+    - 舊版論壇 store 存在瀏覽器的資料（localStorage 的 `forum`，含舊版的多份草稿）在啟動時刪除（`utils/legacyStorage.ts`）；**舊版的草稿不會搬到新版**
+    - 討論串頁的成功訊息改用 `notify()`：前一則還沒消失時，原本的計時器會把新訊息提早關掉（例如檢舉後馬上打賞，看不到「已打賞」）
+    - 後端仍保留舊版使用的 API（`GET api/ContentApi/{id}/children`、`GET api/ContentInteractionApi/best-answer/{id}` 等），前端已不再使用
+    - 測試：後端 `ThreadApiTests`（`locate`：回文 / 留言回覆 / 主題底下的留言的主題與頁碼、刪除的主題 404）；前端 `utils/legacyStorage.test.ts`；
+      以 Playwright 攔截 API 實測：回文連結導向第 2 頁並捲動、留言連結展開留言並捲動到留言、`/forum/t/1` 轉址、隱藏的回文收合與顯示、檢舉、隱藏、打賞（點數不足顯示在對話框、成功訊息）、
+      選最佳解答（標示、按鈕消失、委託改為已結案）、找不到的主題；第 1～3 批的冒煙測試重跑通過，沒有 JS 錯誤
 
 ## 全專案檢查結果（2026-11）
 

@@ -26,13 +26,17 @@
 - **任務**：只有平台任務可以「接取」（`taskStore.claimTask`）；委託任務是到討論串回覆，由委託人選最佳解答。
   任務大廳的列表用 `taskStore.filteredMissions` / `filteredEntrusts`（篩選與排序都在 store）；「我的任務」的一筆是 `MyMission`（以 `isEntrust` 區分平台任務與委託，模板中用它縮小型別）。
   頁面上的抽屜 z-index（1090～1100）高於 SweetAlert（1060），從抽屜中跳出 SweetAlert 前要先關閉抽屜
-- **論壇（重寫中，分 4 批，見根目錄修正紀錄 65～67）**：`/forum` 是新版列表頁 `views/contents/ForumHomeView.vue`（條件在網址 `?category=&sort=&page=`，狀態在 `stores/contents/topicListStore.ts`，元件在 `components/contents/forum/`）；
-  發新主題（含委託）與個人頁的「編輯」用新版編輯器 `components/contents/forum/ComposeDialog.vue`（`target`：`{ mode: "post", categoryId }` 或 `{ mode: "edit", contentId, title, body }`）。
-  草稿**每種內容一份**（新主題一份、每篇文章的編輯各一份），輸入時自動存在 localStorage（`utils/forumDraft.ts`，以會員 ID 區分；`composables/useDraftAutosave.ts`），
-  送出成功或「捨棄草稿」時刪除；檢查與送出內容在 `utils/forumCompose.ts`（長度與後端 DTO 相同）。
-  新版討論串頁 `views/contents/ThreadView.vue` 開發期間在 `/forum/t/:id`（資料來自 `api/threadApi.ts`，內文 HTML 已附在回應中，顯示前一律 `normalizeRichContent`；
-  貼文卡片、留言共用的動作用 `composables/useThreadContext.ts` 注入）；`/forum/:id` 仍是舊版（`ForumView.vue`，回覆 / 留言 / 在討論串中編輯仍用舊的 `NewTopicModal` 與 `forumStore` 的草稿側欄），第 4 批切換。新程式放新的資料夾、用 TS，不要再擴充舊的 `forumStore`；
-  列表用後端回傳的 `excerpt` / `thumbnailUrl` / 大頭貼，不要再逐篇下載內文
+- **論壇**（2026-12 重寫，見根目錄修正紀錄 65～68；舊版的 `forumStore` / `ForumView` 等已刪除）：
+  - 列表 `/forum`：`views/contents/ForumHomeView.vue`（條件在網址 `?category=&sort=&page=`，狀態在 `stores/contents/topicListStore.ts`）。
+    列表用後端回傳的 `excerpt` / `thumbnailUrl` / 大頭貼，不要再逐篇下載內文
+  - 討論串 `/forum/:id`：`views/contents/ThreadView.vue`（資料來自 `api/threadApi.ts`，內文 HTML 已附在回應中，顯示前一律 `normalizeRichContent`）。
+    id 是回文 / 留言時以 `threadApi.locate` 導向所屬主題的那一頁並捲動到 `#post-{id}`（我的按讚 / 收藏等頁面連到的可能不是主題；留言另以 `?open=` 展開所屬的留言）。
+    貼文卡片（`ThreadPostCard`）、留言（`CommentList`）共用的動作（按讚、收藏、隱藏、檢舉、打賞、最佳解答、刪除、開啟編輯器）由 `composables/useThreadContext.ts` 注入。
+    隱藏只影響自己看到的畫面（收合，可以「顯示」）；最佳解答只有委託人在委託徵求中、還沒選過時可以選，不能選自己的內容（後端也會檢查）
+  - 編輯器 `components/contents/forum/ComposeDialog.vue`（`target`：`post` 發新主題 / `reply` 回覆主題 / `edit` 編輯，`hideTitle` 用於回文與留言，`version` 為文章的更新時間）。
+    草稿**每種內容一份**（新主題一份、每個主題的回文一份、每篇文章的編輯各一份），輸入時自動存在 localStorage（`utils/forumDraft.ts`，以會員 ID 區分；`composables/useDraftAutosave.ts`），
+    送出成功或「捨棄草稿」時刪除；檢查與送出內容在 `utils/forumCompose.ts`（長度與後端 DTO 相同）
+  - 頁面上的提示框：對話框（`v-dialog`）裡的錯誤顯示在對話框內；`ThreadView` 的成功訊息用 `notify()`（snackbar，每則重新計時）
 - **論壇編輯器**：`components/contents/TiptapEditor.vue`（Tiptap 3）。ProseMirror 相關 import 一律用 `@tiptap/pm/*`，
   不要直接 import `prosemirror-*`（版本不同時 `instanceof` 會失效）；StarterKit 已內含 Underline / Link，不要重複加入
 - **電影（TMDB）**：首頁 `MovieCarousel.vue` 與 `/movie/:id`（`MovieDetailView.vue`）只呼叫後端 `api/MovieApi/*`（`api/movieApi.ts`），不要在前端直接打 TMDB 或放 Token。
@@ -64,16 +68,14 @@ src/
 │   └── contentApi.ts / contentInteractionApi.ts / threadApi.ts / imageApi.ts / movieApi.ts / pointShopApi.ts
 ├── types/                  API 型別：api.ts（ResultDto<T>、PagedResult<T>）、chat / contents / movies / point / pointShop / users（對照後端 Dtos/）
 ├── stores/                 Pinia（全部為 TS）
-│   ├── contents/           新版論壇：topicListStore（列表頁，不 persist）
-│   ├── chatStore.ts / forumStore.ts   舊版論壇；forumStore 只放 getters，state 在 forum/state.ts，actions 與輔助函式在 forum/
-│   ├── forum/              論壇 store 的輔助模組（state 型別與初始值、context（actions 的 this 型別）、caches 快取 Map、topicQuery、bestAnswerCache、contentHtml、avatars、normalizers、entrustMeta、constants、loose）
-│   │   └── actions/        依功能分組的 actions（category / topic / thread / compose / interaction / ui），在 forumStore.ts 以 `...xxxActions` 展開
+│   ├── contents/           論壇：topicListStore（列表頁，不 persist；討論串頁的狀態在 ThreadView 元件內）
+│   ├── chatStore.ts
 │   ├── point/              missionStore / pointStore / taskStore
 │   ├── pointshop/          cartStore (persist)
 │   └── users/              auth / user
 ├── views/                  路由頁面
 │   ├── HomeView.vue / NotFoundView.vue
-│   ├── contents/ForumHomeView.vue（新版列表）/ ThreadView.vue（新版討論串，/forum/t/:id）/ ForumView.vue（舊版，討論串頁）
+│   ├── contents/ForumHomeView.vue（列表）/ ThreadView.vue（討論串）
 │   ├── movies/MovieDetailView.vue
 │   ├── point/  pointshop/  users/
 ├── components/
@@ -81,14 +83,12 @@ src/
 │   ├── common/             HtmlIframe
 │   ├── chat/               ChatWidget (全站客服)
 │   ├── movies/             MovieCarousel (首頁近期上映輪播) / TmdbAttribution
-│   ├── contents/forum/     新版論壇元件：CategoryNav / TopicCard / ComposeDialog（編輯器）/ EntrustFields / CategoryCreateForm / ThreadPostCard / CommentList
-│   ├── contents/           舊版論壇：TopicListView（外層卡片，量測寬度）→ ThreadDetailView（詳情）/ TopicList（列表）；其餘為 ThreadPost、InteractionButtons、NewTopicModal 等
+│   ├── contents/forum/     論壇元件：CategoryNav / TopicCard / ComposeDialog（編輯器）/ EntrustFields / CategoryCreateForm / ThreadPostCard / CommentList / PostMoreMenu / TipDialog
+│   ├── contents/           TiptapEditor（編輯器本體）/ lazyTiptapEditor（延遲載入）
 │   ├── point/  users/
 │   └── pointshop/          Cart (全站購物車側欄，掛在 App.vue) 與商城元件
-├── composables/            （全部為 TS）useForumPost / useLoginGuardAlert / useDraftAutosave（新版編輯器的草稿自動儲存）/ useThreadContext（新版討論串頁的共用動作）/ useWindowsWidth / useAddToCart / useDesktopExpand；
-│                           論壇列表與詳情：useForumNavigation / useTopicListLayout / useTopicSort / useTopicInteractionHandlers /
-│                           useForumInteractionSync / useThreadReply / useThreadPagination / useBestAnswer
-├── utils/                  （全部為 TS）contentBody / sanitizeHtml / safeChatHtml / html（escapeHtml）/ apiError / postPreview / missionDisplay（「我的任務」的標題 / 狀態文字，MyTask 與會員中心共用）/ forumCategories（分類樹）/ relativeTime / forumDraft（編輯器草稿）/ forumCompose（編輯器表單檢查）/ forumThread（討論串頁的小工具）/ pointShopUtils / pointShopSwal / avatar / pagination / movie / rechargeOrder
+├── composables/            （全部為 TS）useLoginGuardAlert / useDraftAutosave（編輯器的草稿自動儲存）/ useThreadContext（討論串頁的共用動作）/ useWindowsWidth / useAddToCart / useDesktopExpand
+├── utils/                  （全部為 TS）contentBody / sanitizeHtml / safeChatHtml / html（escapeHtml）/ apiError / postPreview / missionDisplay（「我的任務」的標題 / 狀態文字，MyTask 與會員中心共用）/ forumCategories（分類樹）/ relativeTime / forumDraft（編輯器草稿）/ forumCompose（編輯器表單檢查）/ forumThread（討論串頁的小工具）/ legacyStorage（刪除已移除功能留在瀏覽器的資料）/ pointShopUtils / pointShopSwal / avatar / pagination / movie / rechargeOrder
 └── assets/                 css (含 pointshop.css) / scss (Material Kit) / js (Material Kit 外掛) / fonts / img
 ```
 
@@ -125,11 +125,8 @@ src/
 - **TypeScript（逐步導入中）**：`tsconfig.json`（`@vue/tsconfig` + `allowJs`），`npm run typecheck`（`vue-tsc --noEmit`，CI 會執行）。
   只檢查 `.ts` 與 `<script setup lang="ts">` 的 `.vue`（strict），`.js` 與 JS 的 `.vue` 不檢查（`checkJs: false`），兩者可以互相 import。
   **新檔案用 TS 寫**；修改既有元件時可以順手改成 `lang="ts"`，不要一次大量轉換。ESLint 對 `.ts` 另外套用 `typescript-eslint` recommended。
-  `src/api/`、`src/stores/`、`src/composables/`、`src/utils/`、`src/router/` 已全部改為 TS，元件依模組逐步改為 `lang="ts"`（論壇 `components/contents/`、`views/contents/` 之外已全部完成；論壇考慮重寫，暫不轉換），API 型別在 `src/types/`（對照後端 `Dtos/`，後端輸出 camelCase，**不要再寫大寫開頭 / snake_case 的欄位備援**）；
-  改後端 DTO 時同步修改這裡。import TS 檔不要寫 `.js` 副檔名（`@/api/request`、`@/stores/forumStore`），Vite 只在 TS 檔內才會把 `.js` 對應到 `.ts`。
-  - 論壇 store 的 actions 分散在 `stores/forum/actions/*.ts`，每個方法的第一個參數寫 `this: ForumStoreContext`（`stores/forum/context.ts`：state + getters + 所有 actions）並**標註回傳型別**
-    （actions 互相呼叫形成型別循環，沒有標註會變成 any）；新增 getter 時同步修改 `ForumGetters`（`forumStore.ts` 會檢查兩者一致）。
-    state 的型別與初始值在 `stores/forum/state.ts`，**forumStore 有 persist**，改 state 結構要考慮使用者 localStorage 中的舊資料
+  `src/api/`、`src/stores/`、`src/composables/`、`src/utils/`、`src/router/` 已全部改為 TS，元件依模組逐步改為 `lang="ts"`（`components/contents/TiptapEditor.vue` 之外已全部完成；論壇已重寫為 TS），API 型別在 `src/types/`（對照後端 `Dtos/`，後端輸出 camelCase，**不要再寫大寫開頭 / snake_case 的欄位備援**）；
+  改後端 DTO 時同步修改這裡。import TS 檔不要寫 `.js` 副檔名（`@/api/request`、`@/stores/contents/topicListStore`），Vite 只在 TS 檔內才會把 `.js` 對應到 `.ts`。
   - 元件：props / emits 用型別宣告（`defineProps<{ product: Product }>()`、`defineEmits<{ refresh: [] }>()`，有預設值時用 `withDefaults`）；
     模板中的 `$event.target` 型別是 `EventTarget | null`，在 script 寫小函式轉型（例：`FilterPanel.vue` 的 `inputValue`）。只在元件間傳遞的型別（例如商品篩選條件 `ProductFilters`）也放 `src/types/`
   - HTML 跳脫統一用 `utils/html.ts` 的 `escapeHtml`（`pointShopUtils`、論壇 `contentHtml`、`safeChatHtml` 共用）
@@ -139,7 +136,6 @@ src/
   - **vue-tsc 的已知問題**：`<v-img>` 的 slot 裡再放 `<v-img>`（例如 `#error` 放預設圖）時，之後的模板會找不到 `v-for` 的變數（`Cannot find name 'item'`）。
     圖片載入失敗改用 `@error` 換成預設圖（`@error="item.img = DEFAULT_POST_IMAGE"`）
   - Vitest 5：`beforeEach(() => mock.mockReset())` 會把回傳的 mock 當成清理函式在測試後呼叫，一律寫成 `beforeEach(() => { mock.mockReset(); })`
-  - `stores/forum/normalizers.ts` 等處讀取欄位名稱不固定的舊資料用 `stores/forum/loose.ts` 的 `pickFirst`（有測試涵蓋），新程式直接使用 DTO 型別
   `typescript` 固定在 6.0.x（`typescript-eslint` 支援到 6.0；TypeScript 7 是原生版，vue-tsc 尚未支援）
 - 單元測試：`npm test`（Vitest + jsdom，測試檔與原始檔同資料夾 `*.test.js` / `*.test.ts`；涵蓋 sanitizeHtml、safeChatHtml、pointShopUtils、authInterceptor），CI 會執行。`toSafeHtml` 已從 `ChatWidget.vue` 抽到 `utils/safeChatHtml.ts`。曾以 Playwright（環境內建 Chromium）+ 攔截 API 回應的方式做瀏覽器冒煙測試
 

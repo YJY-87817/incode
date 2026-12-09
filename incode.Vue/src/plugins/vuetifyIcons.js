@@ -23,14 +23,18 @@ import {
   mdiCloudUpload,
   mdiCommentOutline,
   mdiDeleteOutline,
+  mdiDotsVertical,
   mdiEmailOutline,
   mdiEye,
   mdiEyeOff,
+  mdiEyeOffOutline,
+  mdiEyeOutline,
   mdiFaceManProfile,
   mdiFire,
   mdiFlagVariantOutline,
   mdiFolderOutline,
   mdiForumOutline,
+  mdiGiftOutline,
   mdiGoogle,
   mdiHandshakeOutline,
   mdiImage,
@@ -49,6 +53,7 @@ import {
   mdiStarOutline,
   mdiThumbUp,
   mdiThumbUpOutline,
+  mdiTrophyOutline,
 } from "@mdi/js";
 
 /**
@@ -82,14 +87,18 @@ const icons = {
   "mdi-cloud-upload": mdiCloudUpload,
   "mdi-comment-outline": mdiCommentOutline,
   "mdi-delete-outline": mdiDeleteOutline,
+  "mdi-dots-vertical": mdiDotsVertical,
   "mdi-email-outline": mdiEmailOutline,
   "mdi-eye": mdiEye,
   "mdi-eye-off": mdiEyeOff,
+  "mdi-eye-off-outline": mdiEyeOffOutline,
+  "mdi-eye-outline": mdiEyeOutline,
   "mdi-face-man-profile": mdiFaceManProfile,
   "mdi-fire": mdiFire,
   "mdi-flag-variant-outline": mdiFlagVariantOutline,
   "mdi-folder-outline": mdiFolderOutline,
   "mdi-forum-outline": mdiForumOutline,
+  "mdi-gift-outline": mdiGiftOutline,
   "mdi-google": mdiGoogle,
   "mdi-handshake-outline": mdiHandshakeOutline,
   "mdi-image": mdiImage,
@@ -108,6 +117,7 @@ const icons = {
   "mdi-star-outline": mdiStarOutline,
   "mdi-thumb-up": mdiThumbUp,
   "mdi-thumb-up-outline": mdiThumbUpOutline,
+  "mdi-trophy-outline": mdiTrophyOutline,
 };
 
 const warned = new Set();

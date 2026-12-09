@@ -37,6 +37,17 @@ namespace incode.MVC.ApiControllers.Contents
         : ResultDTO<PagedResultDto<ThreadPostDto>>.Success(result));
     }
 
+    // 某篇內容（主題 / 回文 / 留言 / 留言回覆）所屬的主題與回文頁碼：舊連結 /forum/{ID} 不一定是主題
+    // GET api/ThreadApi/locate/{contentId}?pageSize=20
+    [HttpGet("locate/{contentId:int}")]
+    public async Task<ActionResult<ResultDTO<ThreadLocationDto>>> Locate(int contentId, [FromQuery] int pageSize = 20)
+    {
+      var location = await _threadService.LocateAsync(contentId, pageSize);
+      return this.ToActionResult(location == null
+        ? ResultDTO<ThreadLocationDto>.Failure("找不到此內容", 404)
+        : ResultDTO<ThreadLocationDto>.Success(location));
+    }
+
     private int? ViewerId()
     {
       var userId = User.GetId();

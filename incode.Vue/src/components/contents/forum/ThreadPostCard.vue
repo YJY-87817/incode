@@ -1,8 +1,10 @@
 <script setup lang="ts">
-// 新版討論串頁的一篇主題 / 回文：作者、時間、內文（過濾後放進 sandbox iframe）、按讚、留言、作者本人可編輯 / 刪除
+// 新版討論串頁的一篇主題 / 回文：作者、時間、內文（過濾後放進 sandbox iframe）、按讚、留言、打賞、選最佳解答；
+// 作者本人可編輯 / 刪除，別人的內容可以隱藏（收合）/ 檢舉
 import { computed, ref } from "vue";
 import HtmlIframe from "@/components/common/HtmlIframe.vue";
 import CommentList from "@/components/contents/forum/CommentList.vue";
+import PostMoreMenu from "@/components/contents/forum/PostMoreMenu.vue";
 import { useThreadContext } from "@/composables/useThreadContext";
 import { normalizeRichContent } from "@/utils/sanitizeHtml";
 import { toAbsoluteUrl } from "@/utils/contentBody";
@@ -22,8 +24,11 @@ const avatar = computed(() => (props.post.authorAvatarUrl ? toAbsoluteUrl(props.
 const bodyHtml = computed(() => normalizeRichContent(props.post.bodyHtml ?? "", toAbsoluteUrl).sanitizedHtml);
 const showOwnTitle = computed(() => props.variant === "reply" && !isAutoReplyTitle(props.post.title));
 const edited = computed(() => isEdited(props.post.createdAt, props.post.updatedAt));
-// 留言預設收合（展開時才載入，一頁的回文不會各自發出請求）
-const showComments = ref(false);
+// 留言預設收合（展開時才載入，一頁的回文不會各自發出請求）；從留言的連結導向時展開所屬的那一篇
+const showComments = ref(ctx.openCommentsFor.value === props.post.contentId);
+/** 隱藏的內容預設收合，按「顯示」才展開（只影響這次瀏覽） */
+const revealed = ref(false);
+const collapsed = computed(() => props.post.myInteractions.hide && !revealed.value);
 
 // iframe 不會繼承網站的字型，內文用與網站相同的字型（Material Kit 的 Roboto + 系統中文字型）
 const BODY_CSS = 'body { font-family: "Roboto", "Helvetica Neue", Arial, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; } img { max-width: 100%; height: auto; }';
@@ -66,6 +71,13 @@ const remove = () => ctx.removePost(props.post, () => emit("removed"));
       <span v-if="floor" class="thread-post__floor">#{{ floor }}</span>
     </div>
 
+    <div v-if="collapsed" class="d-flex align-center ga-2 px-4 py-3 thread-post__hidden">
+      <span>你已隱藏這篇{{ variant === "topic" ? "主題" : "回文" }}</span>
+      <v-btn variant="text" size="small" @click="revealed = true">顯示</v-btn>
+      <v-btn variant="text" size="small" :disabled="busy" @click="ctx.toggleHide(post)">取消隱藏</v-btn>
+    </div>
+
+    <template v-else>
     <div class="px-4 pt-3">
       <h3 v-if="showOwnTitle" class="thread-post__title mb-2">{{ post.title }}</h3>
       <v-alert v-if="post.bodyHtml === null" type="warning" variant="tonal" density="compact">內文暫時無法讀取</v-alert>
@@ -87,12 +99,25 @@ const remove = () => ctx.removePost(props.post, () => emit("removed"));
       <v-btn variant="text" size="small" prepend-icon="mdi-comment-outline" :aria-expanded="showComments" @click="showComments = !showComments">
         {{ post.commentCount > 0 ? `留言 ${post.commentCount}` : "留言" }}
       </v-btn>
+      <v-btn v-if="!isOwner" variant="text" size="small" prepend-icon="mdi-gift-outline" @click="ctx.openTip(post)">打賞</v-btn>
+      <v-btn
+        v-if="ctx.canSelectBest(post)"
+        variant="text"
+        size="small"
+        color="success"
+        prepend-icon="mdi-trophy-outline"
+        :disabled="busy"
+        @click="ctx.selectBest(post)"
+      >
+        選為最佳解答
+      </v-btn>
       <slot name="actions" />
       <v-spacer />
       <template v-if="isOwner">
         <v-btn variant="text" size="small" prepend-icon="mdi-pencil-outline" :disabled="post.bodyHtml === null" @click="edit">編輯</v-btn>
         <v-btn variant="text" size="small" prepend-icon="mdi-delete-outline" @click="remove">刪除</v-btn>
       </template>
+      <PostMoreMenu v-else :post="post" />
     </div>
 
     <v-expand-transition>
@@ -100,6 +125,7 @@ const remove = () => ctx.removePost(props.post, () => emit("removed"));
         <CommentList :parent="post" />
       </div>
     </v-expand-transition>
+    </template>
   </v-card>
 </template>
 
@@ -128,6 +154,11 @@ const remove = () => ctx.removePost(props.post, () => emit("removed"));
   font-size: 1.05rem;
   font-weight: 600;
   color: var(--incode-dark);
+}
+
+.thread-post__hidden {
+  font-size: 0.875rem;
+  color: rgba(var(--incode-dark-rgb), 0.6);
 }
 
 .thread-post__comments {

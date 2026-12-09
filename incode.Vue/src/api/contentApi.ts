@@ -1,8 +1,6 @@
 import apiClient from "@/api/request";
 import type { MessageResponse, ResultDto } from "@/types/api";
 import type {
-  ContentChildrenQuery,
-  ContentChildrenResponse,
   ContentDto,
   ContentListQuery,
   ContentListResponse,
@@ -31,18 +29,6 @@ const contentApi = {
     return apiClient.get<ContentDto>(`/ContentApi/${contentId}`);
   },
 
-  getChildren(
-    contentId: number,
-    { types, page = 1, pageSize = 20 }: ContentChildrenQuery = {},
-  ) {
-    const params: ContentChildrenQuery = { page, pageSize };
-    if (types) params.types = types;
-    return apiClient.get<ContentChildrenResponse>(
-      `/ContentApi/${contentId}/children`,
-      { params },
-    );
-  },
-
   createContent(payload: CreateContentPayload) {
     return apiClient.post<CreatedContent>("/ContentApi", payload);
   },
@@ -61,6 +47,14 @@ const contentApi = {
     return apiClient.put<UpdateContentPayload>(
       `/ContentApi/${contentId}`,
       payload,
+    );
+  },
+
+  /** 打賞（從登入者的點數轉給作者；點數不足等錯誤為 400 + message） */
+  tip(contentId: number, amount: number) {
+    return apiClient.post<{ message: string; amount: number; toUserId: number; contentId: number }>(
+      `/ContentApi/${contentId}/tip`,
+      { amount },
     );
   },
 

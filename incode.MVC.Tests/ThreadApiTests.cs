@@ -140,4 +140,39 @@ public class ThreadApiTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.OK, (await author.DeleteAsync($"/api/ContentApi/{topicId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync($"/api/ThreadApi/{topicId}")).StatusCode);
     }
+
+    [Fact]
+    public async Task Locate_maps_replies_and_comments_to_their_topic_and_reply_page()
+    {
+        var author = await _factory.LoginAsync(NewUser());
+        var categoryId = await NewCategory();
+        var topicId = await Create(author, new { title = "主題", body = "<p>x</p>", type = ContentTypes.Post, categoryId });
+        var replies = new List<int>();
+        for (var i = 0; i < 3; i++)
+            replies.Add(await Create(author, new { title = "", body = $"<p>{i}</p>", type = ContentTypes.Reply, parentContentId = topicId }));
+        var commentId = await Create(author, new { title = "Re:", body = "c", type = ContentTypes.Comment, parentContentId = replies[2] });
+        var commentReplyId = await Create(author, new { title = "Re:", body = "cr", type = ContentTypes.CommentReply, parentContentId = commentId });
+        var topicCommentId = await Create(author, new { title = "Re:", body = "tc", type = ContentTypes.Comment, parentContentId = topicId });
+
+        var anonymous = _factory.CreateAnonymousClient();
+        var ofTopic = await GetJson(anonymous, $"/api/ThreadApi/locate/{topicId}");
+        Assert.Equal(topicId, ofTopic.GetProperty("topicId").GetInt32());
+        Assert.Equal(JsonValueKind.Null, ofTopic.GetProperty("replyId").ValueKind);
+
+        var ofCommentReply = await GetJson(anonymous, $"/api/ThreadApi/locate/{commentReplyId}?pageSize=2");
+        Assert.Equal(topicId, ofCommentReply.GetProperty("topicId").GetInt32());
+        Assert.Equal(replies[2], ofCommentReply.GetProperty("replyId").GetInt32());
+        Assert.Equal(2, ofCommentReply.GetProperty("page").GetInt32()); // 第 3 篇回文，每頁 2 篇
+
+        var ofFirstReply = await GetJson(anonymous, $"/api/ThreadApi/locate/{replies[0]}?pageSize=2");
+        Assert.Equal(1, ofFirstReply.GetProperty("page").GetInt32());
+
+        var ofTopicComment = await GetJson(anonymous, $"/api/ThreadApi/locate/{topicCommentId}");
+        Assert.Equal(JsonValueKind.Null, ofTopicComment.GetProperty("replyId").ValueKind);
+
+        // 主題被刪除後，底下的內容也找不到所屬主題
+        Assert.Equal(HttpStatusCode.OK, (await author.DeleteAsync($"/api/ContentApi/{topicId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync($"/api/ThreadApi/locate/{commentId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync("/api/ThreadApi/locate/999999")).StatusCode);
+    }
 }
