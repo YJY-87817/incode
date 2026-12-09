@@ -155,19 +155,8 @@ namespace incode.MVC.ApiControllers.Contents
       return Ok(new { message = "刪除成功" });
     }
 
-    // 原本的 GET api/ContentApi/{id}/comments（全部回覆）實際上被分頁上限默默截在 100 筆，前端也沒有使用，已移除；
-    // 請用下面的 children 分頁取得（第三次全專案檢查 54）
-
-    // 取得指定content的子回覆 (分頁)
-    // GET https://localhost:7190/api/ContentApi/{id}/children?types=2,3&page=1&pageSize=20
-    [HttpGet("{id}/children")]
-    public async Task<IActionResult> GetChildrenByContentId(int id, [FromQuery] string? types, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
-    {
-      var userId = User.GetId();
-      // 子回覆分頁與互動資料由 ContentService 組合
-      var result = await _contentService.GetChildrenByContentId(id, types, page, pageSize, userId > 0 ? userId : null);
-      return Ok(result);
-    }
+    // 原本的 GET api/ContentApi/{id}/comments（全部回覆）實際上被分頁上限默默截在 100 筆，前端也沒有使用，已移除（第三次全專案檢查 54）；
+    // GET api/ContentApi/{id}/children 是舊版論壇用的，新版改用 GET api/ThreadApi/{id}/posts，已移除（修正紀錄 69）
 
     // 取得當前登入使用者的所有貼文 (type=1)
     // GET https://localhost:7190/api/ContentApi/me/posts?page=1&pageSize=10

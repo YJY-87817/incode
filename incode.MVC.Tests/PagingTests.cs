@@ -44,11 +44,11 @@ public class PagingTests : IClassFixture<ApiFactory>
 
     [Theory]
     [MemberData(nameof(BadPaging))]
-    public async Task Children_with_bad_paging_does_not_fail(string query)
+    public async Task Thread_posts_with_bad_paging_does_not_fail(string query)
     {
         var topicId = await SeedTopicWithReplies(3);
 
-        var response = await _factory.CreateAnonymousClient().GetAsync($"/api/ContentApi/{topicId}/children?{query}");
+        var response = await _factory.CreateAnonymousClient().GetAsync($"/api/ThreadApi/{topicId}/posts?type=2&{query}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -58,8 +58,8 @@ public class PagingTests : IClassFixture<ApiFactory>
     {
         var topicId = await SeedTopicWithReplies(120);
 
-        var response = await _factory.CreateAnonymousClient().GetAsync($"/api/ContentApi/{topicId}/children?page=1&pageSize=1000000");
-        var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        var response = await _factory.CreateAnonymousClient().GetAsync($"/api/ThreadApi/{topicId}/posts?type=2&page=1&pageSize=1000000");
+        var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("data");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(100, body.GetProperty("items").GetArrayLength());

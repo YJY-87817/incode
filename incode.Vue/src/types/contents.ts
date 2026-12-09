@@ -18,7 +18,7 @@ export interface MyInteractions {
   map: Record<string, boolean>;
 }
 
-/** 後端 ContentDto（GET ContentApi/{id}、children 的項目） */
+/** 後端 ContentDto（GET ContentApi/{id}、我的文章 / 按讚 / 收藏的項目） */
 export interface ContentDto {
   contentId: number;
   parentContentId: number | null;
