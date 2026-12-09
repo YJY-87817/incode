@@ -761,7 +761,7 @@ incode/
       （`utils/forumDraft.ts`，key 含會員 ID，換帳號不會看到別人的草稿），關閉對話框 / 關閉頁面時立即儲存，下次開啟自動還原並顯示保存時間；
       送出成功或「捨棄草稿」（兩段確認）時刪除。編輯時與原文相同不保留草稿；內嵌 base64 圖片超過 localStorage 容量時顯示「草稿太大，無法自動儲存」
       編輯的草稿記下以哪一版文章為基礎（文章的更新時間，修正紀錄 67 之前是內文檔路徑），文章之後在別處被修改過時，還原時警告「儲存會覆蓋那些修改」；還原的分類已不存在 / 停用時清空讓使用者重選。
-      登出後草稿仍留在 localStorage（以會員 ID 區分，其他帳號在畫面上看不到；共用電腦上可從瀏覽器的儲存空間讀到）
+      登出時刪除這個瀏覽器裡所有的論壇草稿（修正紀錄 68）
     - 個人頁的「編輯」改為在個人頁直接開啟新版編輯器，儲存後重新讀取該篇更新卡片（原本要跳到論壇頁、等頁面掛載後才開啟舊的編輯視窗）
     - 委託的截止日期改為送出「那一天 23:59:59」：後端以時間比對，原本只送日期（當天 00:00），選今天一律被判定為「截止時間不能是過去時間」
     - `TiptapEditor.vue`：外部把內容設成空字串時編輯器也會清空（原本只同步非空的值，捨棄草稿後編輯器仍顯示舊內容）
@@ -796,7 +796,8 @@ incode/
     - **刪除舊版論壇**：`ForumView`、`TopicListView`、`ThreadDetailView`、`TopicList`、`ThreadPost`、`InteractionButtons`、`QuickReplyBox`、`CategoryFilter`、`NewTopicModal`、`NewTopicSidebar`、`NewTopicBanners`、
       `ForumPaginationCard`、`forumStore` 與 `stores/forum/`、論壇的 10 個 composable，以及只有它們使用的 `contentApi.getChildren`、`contentInteractionApi.getUserInteraction` / `getBestAnswerResolution`、
       `contentBody` 的 `fetchBodyHtml` / `parseBodyContent` / `formatDate` 與相關型別、測試。保留 `TiptapEditor` / `lazyTiptapEditor`（新版編輯器使用）
-    - 舊版論壇 store 存在瀏覽器的資料（localStorage 的 `forum`，含舊版的多份草稿）在啟動時刪除（`utils/legacyStorage.ts`）；**舊版的草稿不會搬到新版**
+    - 舊版論壇 store 存在瀏覽器的資料（localStorage 的 `forum`，含舊版的多份草稿）在啟動時刪除（`utils/legacyStorage.ts`）；**舊版的草稿不會搬到新版**（尚未上線，沒有使用者的草稿）
+    - **主動登出時刪除這個瀏覽器裡所有的論壇草稿**（`forumDraft.clearAllDrafts`，在 `authStore.logout`），共用電腦上不留下內容；登入逾時（401）不刪，重新登入後可以繼續編輯
     - 討論串頁的成功訊息改用 `notify()`：前一則還沒消失時，原本的計時器會把新訊息提早關掉（例如檢舉後馬上打賞，看不到「已打賞」）
     - 後端仍保留舊版使用的 API（`GET api/ContentApi/{id}/children`、`GET api/ContentInteractionApi/best-answer/{id}` 等），前端已不再使用
     - 測試：後端 `ThreadApiTests`（`locate`：回文 / 留言回覆 / 主題底下的留言的主題與頁碼、刪除的主題 404）；前端 `utils/legacyStorage.test.ts`；

@@ -35,7 +35,7 @@
     隱藏只影響自己看到的畫面（收合，可以「顯示」）；最佳解答只有委託人在委託徵求中、還沒選過時可以選，不能選自己的內容（後端也會檢查）
   - 編輯器 `components/contents/forum/ComposeDialog.vue`（`target`：`post` 發新主題 / `reply` 回覆主題 / `edit` 編輯，`hideTitle` 用於回文與留言，`version` 為文章的更新時間）。
     草稿**每種內容一份**（新主題一份、每個主題的回文一份、每篇文章的編輯各一份），輸入時自動存在 localStorage（`utils/forumDraft.ts`，以會員 ID 區分；`composables/useDraftAutosave.ts`），
-    送出成功或「捨棄草稿」時刪除；檢查與送出內容在 `utils/forumCompose.ts`（長度與後端 DTO 相同）
+    送出成功或「捨棄草稿」時刪除，主動登出時全部刪除（`clearAllDrafts`，登入逾時的 401 不刪）；檢查與送出內容在 `utils/forumCompose.ts`（長度與後端 DTO 相同）
   - 頁面上的提示框：對話框（`v-dialog`）裡的錯誤顯示在對話框內；`ThreadView` 的成功訊息用 `notify()`（snackbar，每則重新計時）
 - **論壇編輯器**：`components/contents/TiptapEditor.vue`（Tiptap 3）。ProseMirror 相關 import 一律用 `@tiptap/pm/*`，
   不要直接 import `prosemirror-*`（版本不同時 `instanceof` 會失效）；StarterKit 已內含 Underline / Link，不要重複加入

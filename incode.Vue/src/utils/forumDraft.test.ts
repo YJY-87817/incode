@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clearDraft, draftStorageKey, loadDraft, saveDraft } from "@/utils/forumDraft";
+import { clearAllDrafts, clearDraft, draftStorageKey, loadDraft, saveDraft } from "@/utils/forumDraft";
 
 describe("forumDraft", () => {
   beforeEach(() => {
@@ -41,5 +41,15 @@ describe("forumDraft", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(saveDraft(1, { kind: "topic" }, { body: "x" })).toBe("quota-exceeded");
     spy.mockRestore();
+  });
+
+  it("clearAllDrafts 刪除所有會員的草稿，不動其他資料", () => {
+    saveDraft(7, { kind: "topic" }, { title: "a" });
+    saveDraft(8, { kind: "edit", contentId: 3 }, { title: "b" });
+    localStorage.setItem("auth", "keep");
+    clearAllDrafts();
+    expect(loadDraft(7, { kind: "topic" })).toBeNull();
+    expect(loadDraft(8, { kind: "edit", contentId: 3 })).toBeNull();
+    expect(localStorage.getItem("auth")).toBe("keep");
   });
 });
