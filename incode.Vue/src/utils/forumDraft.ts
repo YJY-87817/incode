@@ -1,5 +1,5 @@
 // 論壇編輯器的草稿：每種內容一份（新主題一份、每個主題的回文一份、每篇文章的編輯各一份），自動存在 localStorage。
-// 以會員 ID 區分，換帳號登入不會看到別人的草稿；送出成功或按「捨棄草稿」時刪除
+// 以會員 ID 區分，換帳號登入不會看到別人的草稿；送出成功或按「捨棄草稿」時刪除，登出時全部刪除
 export const DRAFT_STORAGE_PREFIX = "incode:forum-draft:";
 const DRAFT_VERSION = 1;
 
@@ -59,4 +59,16 @@ export const saveDraft = <T>(userId: number, target: DraftTarget, data: T, now =
 
 export const clearDraft = (userId: number, target: DraftTarget): void => {
   storage()?.removeItem(draftStorageKey(userId, target));
+};
+
+/** 刪除這個瀏覽器裡所有會員的論壇草稿（登出時呼叫，共用電腦上不留下內容） */
+export const clearAllDrafts = (): void => {
+  const store = storage();
+  if (!store) return;
+  const keys: string[] = [];
+  for (let i = 0; i < store.length; i++) {
+    const key = store.key(i);
+    if (key?.startsWith(DRAFT_STORAGE_PREFIX)) keys.push(key);
+  }
+  keys.forEach((key) => store.removeItem(key));
 };

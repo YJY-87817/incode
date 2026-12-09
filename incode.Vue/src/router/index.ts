@@ -65,18 +65,14 @@ const routes: RouteRecordRaw[] = [
     name: "forum",
     component: () => import("@/views/contents/ForumHomeView.vue"),
   },
-  // 新版討論串頁（論壇重寫第 3 批；開發期間與舊版並存，之後 /forum/:id 換成這頁）
+  // 討論串頁（id 是回文 / 留言時導向所屬主題）
   {
-    path: "/forum/t/:id(\\d+)",
-    name: "forum-thread-v2",
+    path: "/forum/:id(\\d+)",
+    name: "forum-thread",
     component: () => import("@/views/contents/ThreadView.vue"),
   },
-  // 單一content的路由
-  {
-    path: "/forum/:id",
-    name: "forum-thread",
-    component: () => import("@/views/contents/ForumView.vue"),
-  },
+  // 論壇重寫期間的新版討論串網址
+  { path: "/forum/t/:id(\\d+)", redirect: (to) => ({ name: "forum-thread", params: { id: to.params.id } }) },
   // 以上是tim的路由
 
   // 電影介紹（首頁「近期上映」輪播點擊後）

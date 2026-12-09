@@ -102,6 +102,47 @@ namespace incode.MVC.Services.Contents
       };
     }
 
+    public async Task<ThreadLocationDto?> LocateAsync(int contentId, int pageSize)
+    {
+      (_, pageSize) = Paging.Normalize(1, pageSize, defaultPageSize: 20);
+
+      // 往上找到主題（主題 → 回文 → 留言 → 留言回覆，最多 4 層；每一層都要是公開中）
+      int? replyId = null;
+      var currentId = contentId;
+      for (var depth = 0; depth < 4; depth++)
+      {
+        var node = await _context.Content
+          .AsNoTracking()
+          .Where(c => c.ContentId == currentId && c.IsActive == ContentStatus.Active)
+          .Select(c => new { c.ContentId, c.Type, c.ParentContentId, c.CreatedAt })
+          .FirstOrDefaultAsync();
+        if (node == null) return null;
+        if (node.Type == ContentTypes.Post)
+        {
+          var location = new ThreadLocationDto { TopicId = node.ContentId, ReplyId = replyId };
+          if (replyId.HasValue) location.Page = await ReplyPageAsync(node.ContentId, replyId.Value, pageSize);
+          return location;
+        }
+        if (node.Type == ContentTypes.Reply) replyId = node.ContentId;
+        if (!node.ParentContentId.HasValue) return null;
+        currentId = node.ParentContentId.Value;
+      }
+      return null;
+    }
+
+    /// <summary>回文在「由舊到新」（建立時間、ID）排序中的頁碼</summary>
+    private async Task<int> ReplyPageAsync(int topicId, int replyId, int pageSize)
+    {
+      var reply = await _context.Content.AsNoTracking()
+        .Where(c => c.ContentId == replyId)
+        .Select(c => new { c.CreatedAt })
+        .FirstAsync();
+      var before = await _context.Content.AsNoTracking()
+        .CountAsync(c => c.ParentContentId == topicId && c.IsActive == ContentStatus.Active && c.Type == ContentTypes.Reply
+          && (c.CreatedAt < reply.CreatedAt || (c.CreatedAt == reply.CreatedAt && c.ContentId < replyId)));
+      return before / pageSize + 1;
+    }
+
     private async Task<List<ThreadPostDto>> BuildPostsAsync(List<Row> rows, int? viewerId)
     {
       var ids = rows.Select(r => r.ContentId).ToList();

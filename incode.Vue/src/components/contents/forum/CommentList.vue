@@ -1,10 +1,12 @@
 <script setup lang="ts">
 // 某篇主題 / 回文底下的留言，或某則留言底下的留言回覆（由舊到新，「載入更多」逐頁載入）。
 // 留言以純文字輸入（跳脫後存成 HTML，保留換行）；編輯用完整編輯器，保留舊的格式
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
+import { useRoute } from "vue-router";
 import threadApi from "@/api/threadApi";
 import contentApi from "@/api/contentApi";
 import { useThreadContext } from "@/composables/useThreadContext";
+import PostMoreMenu from "@/components/contents/forum/PostMoreMenu.vue";
 import { useLoginGuardAlert } from "@/composables/useLoginGuardAlert";
 import { useAuthStore } from "@/stores/users/auth";
 import { apiErrorMessage } from "@/utils/apiError";
@@ -23,6 +25,7 @@ const PAGE_SIZE = 20;
 const ctx = useThreadContext();
 const { ensureLoggedIn } = useLoginGuardAlert();
 const authStore = useAuthStore();
+const route = useRoute();
 
 /** 留言底下是留言回覆，其他（主題 / 回文）底下是留言 */
 const childType = computed<ContentType>(() => (props.parent.type === COMMENT_TYPE ? COMMENT_REPLY_TYPE : COMMENT_TYPE));
@@ -38,6 +41,12 @@ const sending = ref(false);
 const sendError = ref<string | null>(null);
 /** 展開留言回覆的留言 */
 const openReplies = ref(new Set<number>());
+/** 隱藏的留言預設收合，按「顯示」才展開（只影響這次瀏覽） */
+const revealed = ref(new Set<number>());
+const isCollapsed = (item: ThreadPost) => item.myInteractions.hide && !revealed.value.has(item.contentId);
+const reveal = (item: ThreadPost) => {
+  revealed.value = new Set(revealed.value).add(item.contentId);
+};
 
 const fetchPage = (page: number) =>
   threadApi.getPosts(props.parent.contentId, { type: childType.value, page, pageSize: PAGE_SIZE });
@@ -158,7 +167,15 @@ const bodyOf = (item: ThreadPost) => normalizeRichContent(item.bodyHtml ?? "", t
 const avatarOf = (item: ThreadPost) => (item.authorAvatarUrl ? toAbsoluteUrl(item.authorAvatarUrl) : "");
 const initial = (name: string) => (name ? name.trim().charAt(0).toUpperCase() : "?");
 
-onMounted(loadMore);
+// 網址 #post-{id} 指向這裡的留言時（從留言的連結導向），第一頁載入後捲動過去
+onMounted(async () => {
+  await loadMore();
+  const match = /^#post-(\d+)$/.exec(route.hash);
+  if (match && items.value.some((i) => i.contentId === Number(match[1]))) {
+    await nextTick();
+    document.getElementById(`post-${match[1]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+});
 </script>
 
 <template>
@@ -173,10 +190,15 @@ onMounted(loadMore);
           <router-link :to="{ name: 'UserProfile', params: { username: item.username } }" class="comment__author">{{ item.username }}</router-link>
           <span class="ms-2">{{ formatRelativeTime(item.createdAt) }}<template v-if="isEdited(item.createdAt, item.updatedAt)">・已編輯</template></span>
         </div>
-        <div v-if="item.bodyHtml === null" class="comment__body text-medium-emphasis">內容暫時無法讀取</div>
+        <div v-if="isCollapsed(item)" class="comment__body text-medium-emphasis">
+          你已隱藏這則留言
+          <v-btn variant="text" size="x-small" @click="reveal(item)">顯示</v-btn>
+          <v-btn variant="text" size="x-small" :disabled="ctx.busyIds.value.has(item.contentId)" @click="ctx.toggleHide(item)">取消隱藏</v-btn>
+        </div>
+        <div v-else-if="item.bodyHtml === null" class="comment__body text-medium-emphasis">內容暫時無法讀取</div>
         <!-- 內容已經過 DOMPurify 過濾（normalizeRichContent） -->
         <div v-else class="comment__body" v-html="bodyOf(item)"></div>
-        <div class="d-flex align-center flex-wrap comment__actions">
+        <div v-if="!isCollapsed(item)" class="d-flex align-center flex-wrap comment__actions">
           <v-btn
             variant="text"
             size="x-small"
@@ -191,10 +213,22 @@ onMounted(loadMore);
           <v-btn v-if="!isNested" variant="text" size="x-small" @click="toggleReplies(item)">
             {{ item.commentCount > 0 ? `回覆 ${item.commentCount}` : "回覆" }}
           </v-btn>
+          <v-btn
+            v-if="ctx.canSelectBest(item)"
+            variant="text"
+            size="x-small"
+            color="success"
+            :disabled="ctx.busyIds.value.has(item.contentId)"
+            @click="ctx.selectBest(item)"
+          >
+            選為最佳解答
+          </v-btn>
+          <v-chip v-if="ctx.bestContentId.value === item.contentId" color="success" size="x-small" variant="flat" class="ms-1">最佳解答</v-chip>
           <template v-if="isOwner(item)">
             <v-btn variant="text" size="x-small" :disabled="item.bodyHtml === null" @click="edit(item)">編輯</v-btn>
             <v-btn variant="text" size="x-small" @click="remove(item)">刪除</v-btn>
           </template>
+          <PostMoreMenu v-else :post="item" size="x-small" />
         </div>
         <CommentList v-if="!isNested && openReplies.has(item.contentId)" :parent="item" class="mt-1" />
       </div>

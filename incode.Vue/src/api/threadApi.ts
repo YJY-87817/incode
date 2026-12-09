@@ -1,12 +1,19 @@
 import apiClient from "@/api/request";
 import type { PagedResult, ResultDto } from "@/types/api";
-import type { ContentType, ThreadDetail, ThreadPost, ThreadPostOrder } from "@/types/contents";
+import type { ContentType, ThreadDetail, ThreadLocation, ThreadPost, ThreadPostOrder } from "@/types/contents";
 
 // 新版討論串頁（ThreadApi，不需登入；登入時 myInteractions 為自己的互動）。回應為 ResultDTO，這裡取出 data
 const threadApi = {
   async getThread(topicId: number): Promise<ThreadDetail> {
     const res = await apiClient.get<ResultDto<ThreadDetail>>(`/ThreadApi/${topicId}`);
     if (!res.data) throw new Error(res.message || "找不到此主題");
+    return res.data;
+  },
+
+  /** 某篇內容（可能是回文 / 留言）所屬的主題、回文與回文頁碼（舊連結 /forum/{ID} 用） */
+  async locate(contentId: number, pageSize = 20): Promise<ThreadLocation> {
+    const res = await apiClient.get<ResultDto<ThreadLocation>>(`/ThreadApi/locate/${contentId}`, { params: { pageSize } });
+    if (!res.data) throw new Error(res.message || "找不到此內容");
     return res.data;
   },
 

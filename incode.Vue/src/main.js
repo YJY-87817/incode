@@ -1,6 +1,7 @@
 import { createApp } from "vue";
 import { createPinia } from "pinia";
 import piniaPluginPersistedstate from "pinia-plugin-persistedstate";
+import { removeLegacyStorage } from "@/utils/legacyStorage";
 import App from "@/App.vue";
 
 import "@fortawesome/fontawesome-free/css/all.css";
@@ -35,6 +36,8 @@ axios.defaults.baseURL = import.meta.env.VITE_API_BASE_URL;
 
 // 401 處理（登入逾時時清除 Pinia 狀態並導向登入頁），apiClient / pointClient 也使用同一個攔截器
 installAuthInterceptor(axios, { redirectWhenAnonymous: true });
+
+removeLegacyStorage();
 
 const app = createApp(App);
 

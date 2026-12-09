@@ -88,14 +88,6 @@ export interface ContentListQuery {
   pageSize?: number;
 }
 
-/** GET ContentApi/{id}/children 的查詢參數 */
-export interface ContentChildrenQuery {
-  /** 以逗號分隔的內容類型 */
-  types?: string;
-  page?: number;
-  pageSize?: number;
-}
-
 /** POST ContentApi 的內容（後端 CreateContentDto；UserId 由後端以登入者設定） */
 export interface CreateContentPayload {
   parentContentId?: number | null;
@@ -153,8 +145,6 @@ export interface UpdateContentPayload {
   updatedAt?: IsoDateTime | null;
 }
 
-export type ContentChildrenResponse = PagedResult<ContentDto>;
-
 // ===== 互動（ContentInteractionApi） =====
 
 /** 後端 ContentInteractionDto */
@@ -165,18 +155,6 @@ export interface ContentInteraction {
   contentId: number;
   userId: number;
   createdAt: IsoDateTime;
-}
-
-/**
- * GET ContentInteractionApi/user/{contentId}（需登入）。
- * 沒有互動時只有 message 與空的 interactions
- */
-export interface UserInteractionsResponse {
-  message?: string;
-  contentId?: number;
-  userId?: number;
-  interactions: ContentInteraction[];
-  count?: number;
 }
 
 /** POST ContentInteractionApi 的內容（後端 CreateContentInteractionDto；UserId 由後端以登入者設定） */
@@ -196,13 +174,6 @@ export interface ToggleInteractionResponse {
 export interface SelectBestAnswerPayload {
   entrustMissionId: number;
   contentId: number;
-}
-
-/** GET ContentInteractionApi/best-answer/{entrustMissionId} */
-export interface BestAnswerResponse {
-  entrustMissionId: number;
-  /** 尚未選出最佳解答時為 null */
-  bestAnswerContentId: number | null;
 }
 
 /** POST ContentInteractionApi/best-answer 成功時的 data */
@@ -278,3 +249,12 @@ export interface ThreadDetail {
 }
 
 export type ThreadPostOrder = "oldest" | "newest";
+
+/** 後端 ThreadLocationDto */
+export interface ThreadLocation {
+  topicId: number;
+  /** 所屬的回文（直接掛在主題底下的留言為 null） */
+  replyId: number | null;
+  /** 回文在「由舊到新」排序中的頁碼 */
+  page: number;
+}

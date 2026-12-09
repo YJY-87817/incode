@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { ref, computed } from "vue";
 import axios from "axios";
+import { clearAllDrafts } from "@/utils/forumDraft";
 import type { MessageResponse } from "@/types/api";
 import type {
   AuthCheckResponse,
@@ -146,6 +147,9 @@ export const useAuthStore = defineStore(
         // 2. 強制手動清除 localStorage (雙重保險)，'auth' 是 defineStore 的 ID
         localStorage.removeItem("auth");
         sessionStorage.removeItem("auth");
+
+        // 3. 論壇草稿（只在主動登出時刪除；登入逾時的 401 不刪，重新登入後還能繼續編輯）
+        clearAllDrafts();
       }
     }
 
