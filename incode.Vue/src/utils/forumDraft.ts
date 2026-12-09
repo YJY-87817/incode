@@ -1,10 +1,10 @@
-// 論壇編輯器的草稿：每種內容一份（新主題一份、每篇文章的編輯各一份），自動存在 localStorage。
+// 論壇編輯器的草稿：每種內容一份（新主題一份、每個主題的回文一份、每篇文章的編輯各一份），自動存在 localStorage。
 // 以會員 ID 區分，換帳號登入不會看到別人的草稿；送出成功或按「捨棄草稿」時刪除
 export const DRAFT_STORAGE_PREFIX = "incode:forum-draft:";
 const DRAFT_VERSION = 1;
 
-/** 草稿對象：新主題（只有一份）或編輯某篇文章 */
-export type DraftTarget = { kind: "topic" } | { kind: "edit"; contentId: number };
+/** 草稿對象：新主題（只有一份）、回覆某個主題（contentId 為主題）或編輯某篇文章 */
+export type DraftTarget = { kind: "topic" } | { kind: "reply"; contentId: number } | { kind: "edit"; contentId: number };
 
 export interface StoredDraft<T> {
   savedAt: string;
@@ -14,7 +14,7 @@ export interface StoredDraft<T> {
 export type SaveDraftResult = "saved" | "quota-exceeded" | "unavailable";
 
 export const draftStorageKey = (userId: number, target: DraftTarget): string =>
-  `${DRAFT_STORAGE_PREFIX}${userId}:${target.kind === "topic" ? "topic" : `edit-${target.contentId}`}`;
+  `${DRAFT_STORAGE_PREFIX}${userId}:${target.kind === "topic" ? "topic" : `${target.kind}-${target.contentId}`}`;
 
 const storage = (): Storage | null => {
   try {

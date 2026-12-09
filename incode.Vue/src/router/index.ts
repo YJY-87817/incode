@@ -65,6 +65,12 @@ const routes: RouteRecordRaw[] = [
     name: "forum",
     component: () => import("@/views/contents/ForumHomeView.vue"),
   },
+  // 新版討論串頁（論壇重寫第 3 批；開發期間與舊版並存，之後 /forum/:id 換成這頁）
+  {
+    path: "/forum/t/:id(\\d+)",
+    name: "forum-thread-v2",
+    component: () => import("@/views/contents/ThreadView.vue"),
+  },
   // 單一content的路由
   {
     path: "/forum/:id",

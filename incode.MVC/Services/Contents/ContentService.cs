@@ -833,7 +833,7 @@ namespace incode.MVC.Services.Contents
         .ToList();
     }
 
-    private static MyInteractionsDto BuildMyInteractions(IReadOnlyCollection<int> categories)
+    internal static MyInteractionsDto BuildMyInteractions(IReadOnlyCollection<int> categories)
     {
       var categorySet = categories ?? new List<int>();
       var interactions = new MyInteractionsDto

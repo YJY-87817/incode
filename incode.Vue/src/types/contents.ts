@@ -234,3 +234,47 @@ export interface CategoryDto {
   topicCount: number;
   postCount: number;
 }
+
+// ===== 新版討論串頁（ThreadApi） =====
+
+/** 後端 ThreadPostDto：主題 / 回文 / 留言 / 留言回覆，內文 HTML 直接附上（未過濾，顯示前要經 sanitize） */
+export interface ThreadPost {
+  contentId: number;
+  parentContentId: number | null;
+  type: ContentType;
+  userId: number;
+  username: string;
+  authorAvatarUrl: string | null;
+  title: string;
+  /** 內文檔讀不到時為 null */
+  bodyHtml: string | null;
+  createdAt: IsoDateTime | null;
+  updatedAt: IsoDateTime | null;
+  likeCount: number;
+  /** 直接的回文數（只有主題有） */
+  replyCount: number;
+  /** 直接的留言數（留言的話為留言回覆數） */
+  commentCount: number;
+  myInteractions: MyInteractions;
+}
+
+/** 後端 ThreadEntrustDto */
+export interface ThreadEntrust {
+  entrustMissionId: number;
+  userId: number;
+  title: string;
+  rewardPoints: number;
+  status: string;
+  deadline: IsoDateTime | null;
+  bestContentId: number | null;
+}
+
+/** 後端 ThreadDetailDto */
+export interface ThreadDetail {
+  topic: ThreadPost;
+  categoryId: number | null;
+  categoryName: string | null;
+  entrustMission: ThreadEntrust | null;
+}
+
+export type ThreadPostOrder = "oldest" | "newest";

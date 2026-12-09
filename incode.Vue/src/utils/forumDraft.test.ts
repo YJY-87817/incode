@@ -9,6 +9,7 @@ describe("forumDraft", () => {
   it("每種內容一份，並以會員區分", () => {
     expect(draftStorageKey(7, { kind: "topic" })).toBe("incode:forum-draft:7:topic");
     expect(draftStorageKey(7, { kind: "edit", contentId: 12 })).toBe("incode:forum-draft:7:edit-12");
+    expect(draftStorageKey(7, { kind: "reply", contentId: 12 })).toBe("incode:forum-draft:7:reply-12");
 
     saveDraft(7, { kind: "topic" }, { title: "a" }, new Date("2026-12-09T01:02:03Z"));
     saveDraft(7, { kind: "topic" }, { title: "b" });

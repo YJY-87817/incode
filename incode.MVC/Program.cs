@@ -198,6 +198,7 @@ builder.Services.AddScoped<IAdminProductService, AdminProductService>();
 builder.Services.AddScoped<IAdminChatService, AdminChatService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IContentService, ContentService>();
+builder.Services.AddScoped<IThreadService, ThreadService>(); // 新版討論串頁的查詢
 builder.Services.AddScoped<IContentEntrustMissionService, ContentEntrustMissionService>();
 //yjy
 builder.Services.AddSingleton<UploadStorage>(); // 上傳檔案存放處（App:UploadRoot，網站目錄外）

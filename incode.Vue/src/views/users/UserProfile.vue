@@ -31,6 +31,8 @@
   interface ProfilePostCard extends PostCard {
     body: string | null;
     categoryId: number | null;
+    /** 文章的更新時間（編輯器判斷草稿之後文章是否被修改過） */
+    updatedAt: string | null;
     bookmarked: boolean;
   }
   const postsItems = ref<ProfilePostCard[]>([]);
@@ -90,6 +92,7 @@
     ...(await buildPostCard(post)),
     body: post.body,
     categoryId: post.categoryId,
+    updatedAt: post.updatedAt,
     bookmarked: post.myInteractions?.bookmark ?? false,
   });
 
@@ -138,7 +141,7 @@
 
   const editPost = (item: ProfilePostCard) => {
     if (busyPostId.value) return;
-    composeTarget.value = { mode: "edit", contentId: item.id, title: item.title, body: item.body };
+    composeTarget.value = { mode: "edit", contentId: item.id, title: item.title, body: item.body, version: item.updatedAt };
     composeOpen.value = true;
   };
 
