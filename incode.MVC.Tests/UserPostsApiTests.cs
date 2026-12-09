@@ -166,4 +166,15 @@ public class UserPostsApiTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(ContentStatus.DeletedByAuthor, await StatusOf(topic));
     }
+
+    // 修正紀錄 71：前端沒有呼叫的「我的回文 / 我的留言」已移除；「我的文章」仍可使用
+    [Fact]
+    public async Task My_replies_and_comments_endpoints_are_removed()
+    {
+        var client = await _factory.LoginAsync(NewUser());
+
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/ContentApi/me/replies")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/ContentApi/me/comments")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/ContentApi/me/posts")).StatusCode);
+    }
 }

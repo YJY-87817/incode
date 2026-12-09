@@ -808,7 +808,7 @@ incode/
     - `ContentInteractionApi` 的所有查詢端點：`GET`（依條件查詢互動）、`GET content/{id}`、`GET user/{id}`、`GET category`、`GET stats/{id}`、`GET best-answer/{id}`、`GET best-answer?entrustMissionId=`，
       以及只有它們使用的服務方法（`GetContentInteractions`、`GetUserInteraction`、`GetInteractionCategory`、`GetInteractionStats`、`GetBestAnswerContentId`、`IsPublicInteractionCategoryAsync`、`GetInteractions`）。
       Controller 只剩 `POST`（互動切換）與 `POST best-answer`；互動紀錄不再能從前台 API 查詢（修正紀錄 31 的權限檢查隨端點一起移除），管理員看檢舉用後台的檢舉清單
-    - 保留 `me/replies`、`me/comments`：不是舊版論壇使用的，前端目前也沒有呼叫
+    - 保留 `me/replies`、`me/comments`：不是舊版論壇使用的，前端目前也沒有呼叫（修正紀錄 71 已刪除）
     - 測試：分頁測試（`PagingTests`、`SqlServerPagingTests`）改測 `ThreadApi` / `ThreadService` 的回文分頁；`SecondAuditMediumTests` 的 4 個互動查詢權限測試改為確認這些端點對匿名、會員、管理員都回 404 / 405
 70. 論壇標題搜尋（導覽列的搜尋框原本註解掉，見修正紀錄 38）：
     - 導覽列搜尋框（桌面版）恢復，送出時前往 `/forum?q=關鍵字`（在論壇列表頁時保留目前的分類，從第 1 頁開始；空白送出回到 `/forum`）；在論壇列表頁時顯示目前的關鍵字，其他頁面為空
@@ -817,6 +817,8 @@ incode/
     - 使用既有的 `GET api/ContentApi?keyword=`（後端沒有改動）：**只比對標題**（內文存成檔案，見檢查清單 41），列表同時列出主題與回文（回文的標題是「Re: 主題標題」，所以也會被搜到）
     - 關鍵字前後空白去掉、最長 200 字（與標題上限相同，`utils/forumSearch.ts`）；後端的 `keyword` 沒有長度限制（原有，前端已限制，影響低）
     - 測試：`utils/forumSearch.test.ts`；以 Playwright 攔截 API 實測：首頁導覽列搜尋、列表頁改關鍵字、搭配分類、沒有結果、清除搜尋（保留分類）、上一頁同步兩個輸入框、輸入法選字的 Enter 不送出、空白送出，沒有 JS 錯誤
+71. 刪除前端沒有呼叫的 `GET api/ContentApi/me/replies`（我的回文）、`GET api/ContentApi/me/comments`（我的留言）：會員中心只有「我的文章」（`me/posts`）、按讚、收藏，
+    沒有列出自己的回文 / 留言的頁面。`ContentService.GetUserContents` 仍由 `me/posts` 與個人頁（`user/{userId}/posts`）使用。要做「我的回覆」頁面時從 git 歷史取回
 
 ## 全專案檢查結果（2026-11）
 
