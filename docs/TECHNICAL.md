@@ -266,7 +266,7 @@ RechargeResult.vue    GET api/PointRechargeApi/order/{orderNo}   輪詢約 20 �
 
 | 功能 | 端點（`api/ContentApi`、`ContentInteractionApi`、`CategoryApi`） |
 |---|---|
-| 列表 / 單篇 | `GET /`、`GET /{id}` |
+| 列表 / 單篇 | `GET /`（`keyword` 只比對標題，前端為 `/forum?q=`）、`GET /{id}` |
 | 討論串（`api/ThreadApi`） | `GET /{id}`（主題 + 委託摘要）、`GET /{id}/posts`（回文 / 留言分頁，附內文 HTML 與互動）、`GET /locate/{contentId}`（所屬主題與頁碼） |
 | 發文 / 編輯 / 刪除 | `POST /`（需登入）、`PUT /{id}`、`DELETE /{id}` |
 | 我的內容 | `GET /me/posts`、`/me/replies`、`/me/comments`、`/me/liked-contents`、`/me/bookmarked-contents` |

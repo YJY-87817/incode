@@ -27,6 +27,8 @@ const LIKE_CATEGORY_ID = 1;
 
 export interface TopicListQuery {
   categoryId: number | null;
+  /** 標題搜尋（網址 ?q=），null 為不搜尋 */
+  keyword: string | null;
   sort: TopicSort;
   page: number;
 }
@@ -70,6 +72,7 @@ export const useTopicListStore = defineStore("topicList", () => {
         types: TOPIC_LIST_TYPES,
         sortBy: query.sort,
         ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+        ...(query.keyword ? { keyword: query.keyword } : {}),
       });
       if (seq !== requestSeq) return;
       topics.value = data.items ?? [];

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// 新版論壇列表頁（/forum）。查詢條件（分類、排序、頁碼）放在網址的 query，可以分享與上一頁返回。
-// 過渡期：討論串頁（/forum/:id）仍是舊版。發新主題用新版編輯器（ComposeDialog），發文成功後前往該主題
+// 論壇列表頁（/forum）。查詢條件（分類、標題搜尋、排序、頁碼）放在網址的 query，可以分享與上一頁返回。
+// 導覽列的搜尋框也是前往 /forum?q=。發新主題用編輯器（ComposeDialog），發文成功後前往該主題
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter, type LocationQueryRaw } from "vue-router";
 import {
@@ -11,6 +11,7 @@ import {
   type TopicSort,
 } from "@/stores/contents/topicListStore";
 import { buildCategoryTree, findCategoryName } from "@/utils/forumCategories";
+import { SEARCH_KEYWORD_MAX_LENGTH, normalizeSearchKeyword } from "@/utils/forumSearch";
 import { useLoginGuardAlert } from "@/composables/useLoginGuardAlert";
 import { apiErrorMessage } from "@/utils/apiError";
 import { alertError } from "@/utils/pointShopSwal";
@@ -40,6 +41,7 @@ const query = computed<TopicListQuery>(() => {
   const sort = Array.isArray(route.query.sort) ? route.query.sort[0] : route.query.sort;
   return {
     categoryId: positiveInt(route.query.category),
+    keyword: normalizeSearchKeyword(route.query.q),
     sort: isTopicSort(sort) ? sort : DEFAULT_SORT,
     page: positiveInt(route.query.page) ?? 1,
   };
@@ -50,6 +52,7 @@ const updateQuery = (patch: Partial<TopicListQuery>) => {
   const next = { ...query.value, ...patch };
   const newQuery: LocationQueryRaw = {};
   if (next.categoryId) newQuery.category = String(next.categoryId);
+  if (next.keyword) newQuery.q = next.keyword;
   if (next.sort !== DEFAULT_SORT) newQuery.sort = next.sort;
   if (next.page > 1) newQuery.page = String(next.page);
   router.push({ name: "forum", query: newQuery });
@@ -63,6 +66,34 @@ const categoryMissing = computed(
 );
 
 const selectCategory = (id: number | null) => updateQuery({ categoryId: id, page: 1 });
+
+// ========== 標題搜尋 ==========
+const searchInput = ref(query.value.keyword ?? "");
+// 網址變了（導覽列搜尋、上一頁）時同步輸入框
+watch(
+  () => query.value.keyword,
+  (keyword) => {
+    searchInput.value = keyword ?? "";
+  },
+);
+
+const submitSearch = () => {
+  const keyword = normalizeSearchKeyword(searchInput.value);
+  if (keyword === query.value.keyword) return;
+  updateQuery({ keyword, page: 1 });
+};
+
+const clearSearch = () => {
+  searchInput.value = "";
+  if (query.value.keyword) updateQuery({ keyword: null, page: 1 });
+};
+
+const subtitle = computed(() => {
+  if (categoryMissing.value) return "找不到這個分類";
+  const scope = categoryName.value ? `分類：${categoryName.value}` : query.value.categoryId ? "分類" : "";
+  if (query.value.keyword) return `${scope ? `${scope}・` : ""}標題包含「${query.value.keyword}」`;
+  return scope || "所有分類的最新討論";
+});
 
 const sortModel = computed<TopicSort>({
   get: () => query.value.sort,
@@ -141,15 +172,7 @@ onMounted(() => {
           <v-icon icon="mdi-forum-outline" class="me-2" />論壇
         </h1>
         <p class="forum-home__subtitle mb-0">
-          {{
-            categoryMissing
-              ? "找不到這個分類"
-              : categoryName
-                ? `分類：${categoryName}`
-                : query.categoryId
-                  ? "分類"
-                  : "所有分類的最新討論"
-          }}
+          {{ subtitle }}
           <span v-if="!store.loading && !store.error">・共 {{ store.totalCount }} 篇</span>
         </p>
       </div>
@@ -171,7 +194,22 @@ onMounted(() => {
       </aside>
 
       <main class="col-md-9">
-        <div class="d-flex align-items-center justify-content-end mb-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 mb-3">
+          <form class="forum-home__search" role="search" @submit.prevent="submitSearch">
+            <v-text-field
+              v-model="searchInput"
+              :maxlength="SEARCH_KEYWORD_MAX_LENGTH"
+              prepend-inner-icon="mdi-magnify"
+              placeholder="搜尋標題"
+              aria-label="搜尋標題"
+              density="compact"
+              variant="outlined"
+              hide-details
+              clearable
+              @click:clear="clearSearch"
+              @click:prepend-inner="submitSearch"
+            />
+          </form>
           <v-select
             v-model="sortModel"
             :items="TOPIC_SORTS"
@@ -202,6 +240,10 @@ onMounted(() => {
           <template v-if="categoryMissing">
             <p class="mb-3">找不到這個分類，可能已停用或不存在</p>
             <v-btn color="primary" variant="tonal" @click="selectCategory(null)">查看所有分類</v-btn>
+          </template>
+          <template v-else-if="query.keyword">
+            <p class="mb-3">找不到標題包含「{{ query.keyword }}」的文章</p>
+            <v-btn color="primary" variant="tonal" @click="clearSearch">清除搜尋</v-btn>
           </template>
           <template v-else>
             <p class="mb-3">{{ query.categoryId ? "這個分類還沒有文章" : "目前還沒有文章" }}</p>
@@ -250,6 +292,11 @@ onMounted(() => {
 
 .forum-home__sort {
   max-width: 200px;
+}
+
+.forum-home__search {
+  flex: 1 1 220px;
+  max-width: 320px;
 }
 
 .forum-home__empty {

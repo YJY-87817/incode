@@ -4,6 +4,7 @@ import { ref, computed, watch } from "vue";
 import { useWindowsWidth } from "@/composables/useWindowsWidth";
 import { useCartStore } from "@/stores/pointshop/cartStore";
 import { useAuthStore } from "@/stores/users/auth";
+import { SEARCH_KEYWORD_MAX_LENGTH, normalizeSearchKeyword } from "@/utils/forumSearch";
 
 // 取得購物車狀態
 const CartNow = useCartStore();
@@ -56,6 +57,25 @@ const menuItems = computed(() => [
     to: { name: "Order" },
   },
 ]);
+
+// ========== 論壇標題搜尋 ==========
+// 在論壇列表頁時顯示目前的關鍵字；送出時前往 /forum?q=（保留列表頁目前的分類，從第 1 頁開始）
+const searchKeyword = ref("");
+watch(
+  () => [route.name, route.query.q] as const,
+  ([name, q]) => {
+    searchKeyword.value = name === "forum" ? (normalizeSearchKeyword(q) ?? "") : "";
+  },
+  { immediate: true },
+);
+
+const submitSearch = () => {
+  const keyword = normalizeSearchKeyword(searchKeyword.value);
+  const query: Record<string, string> = {};
+  if (route.name === "forum" && typeof route.query.category === "string") query.category = route.query.category;
+  if (keyword) query.q = keyword;
+  router.push({ name: "forum", query });
+};
 
 const handleLogout = async () => {
   await authStore.logout();
@@ -317,11 +337,12 @@ watch(
             </div>
           </div>
         </ul>
-        <!-- 搜尋框：尚未接到搜尋功能（後端 GET api/ContentApi 有 keyword 參數，只比對標題），先註解；接上功能後再恢復。
-             保留 mx-auto 的空白區塊讓右側圖示維持靠右。
-        <div
+        <!-- 搜尋框：論壇標題搜尋（前往 /forum?q=；手機版在論壇列表頁上方搜尋） -->
+        <form
           class="mx-auto d-none d-lg-flex align-items-center"
           style="max-width: 350px; flex: 1"
+          role="search"
+          @submit.prevent="submitSearch"
         >
           <div
             class="input-group d-flex align-items-center"
@@ -333,9 +354,12 @@ watch(
           >
             <input
               id="searchInput"
-              type="text"
+              v-model="searchKeyword"
+              type="search"
+              :maxlength="SEARCH_KEYWORD_MAX_LENGTH"
               class="form-control border-0 bg-transparent shadow-none"
-              placeholder="搜尋"
+              placeholder="搜尋論壇標題"
+              aria-label="搜尋論壇標題"
               style="
                 padding: 0.5rem 1rem;
                 color: var(--incode-dark);
@@ -345,8 +369,9 @@ watch(
               "
             />
             <button
-              type="button"
+              type="submit"
               class="btn border-0 bg-transparent d-flex align-items-center justify-content-center"
+              aria-label="搜尋"
               style="
                 outline: none;
                 padding: 0.5rem 0.75rem;
@@ -354,16 +379,10 @@ watch(
                 line-height: 1;
               "
             >
-              <i
-                class="material-icons text-muted"
-                style="font-size: 1.75rem; display: block; line-height: 1"
-                >search</i
-              >
+              <v-icon icon="mdi-magnify" size="1.5rem" class="text-muted" />
             </button>
           </div>
-        </div>
-        -->
-        <div class="mx-auto d-none d-lg-flex" style="max-width: 350px; flex: 1"></div>
+        </form>
         <ul class="navbar-nav ms-0">
           <!-- 購物車 -->
           <li class="nav-item d-none d-lg-block">
