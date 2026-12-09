@@ -1,5 +1,5 @@
 // 舊版發文視窗（NewTopicModal）關閉時若有內容會存成草稿，草稿顯示在側欄（NewTopicSidebar）。
-// 舊版論壇頁與新版列表頁共用這個判斷；新版編輯器完成後一起移除
+// 只剩舊版討論串頁（ForumView）使用；新版編輯器（ComposeDialog）的草稿見 utils/forumDraft.ts。討論串頁換成新版時一起移除
 import { computed } from "vue";
 import { CONTENT_TYPES, useForumStore } from "@/stores/forumStore";
 import { useForumPost } from "@/composables/useForumPost";

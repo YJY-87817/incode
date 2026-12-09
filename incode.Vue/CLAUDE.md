@@ -26,8 +26,11 @@
 - **任務**：只有平台任務可以「接取」（`taskStore.claimTask`）；委託任務是到討論串回覆，由委託人選最佳解答。
   任務大廳的列表用 `taskStore.filteredMissions` / `filteredEntrusts`（篩選與排序都在 store）；「我的任務」的一筆是 `MyMission`（以 `isEntrust` 區分平台任務與委託，模板中用它縮小型別）。
   頁面上的抽屜 z-index（1090～1100）高於 SweetAlert（1060），從抽屜中跳出 SweetAlert 前要先關閉抽屜
-- **論壇（重寫中，分 4 批，見根目錄修正紀錄 65）**：`/forum` 是新版列表頁 `views/contents/ForumHomeView.vue`（條件在網址 `?category=&sort=&page=`，狀態在 `stores/contents/topicListStore.ts`，元件在 `components/contents/forum/`）；
-  `/forum/:id` 與發文視窗仍是舊版（`ForumView.vue`、`NewTopicModal`、`forumStore`）。新程式放新的資料夾、用 TS，不要再擴充舊的 `forumStore`；
+- **論壇（重寫中，分 4 批，見根目錄修正紀錄 65、66）**：`/forum` 是新版列表頁 `views/contents/ForumHomeView.vue`（條件在網址 `?category=&sort=&page=`，狀態在 `stores/contents/topicListStore.ts`，元件在 `components/contents/forum/`）；
+  發新主題（含委託）與個人頁的「編輯」用新版編輯器 `components/contents/forum/ComposeDialog.vue`（`target`：`{ mode: "post", categoryId }` 或 `{ mode: "edit", contentId, title, body }`）。
+  草稿**每種內容一份**（新主題一份、每篇文章的編輯各一份），輸入時自動存在 localStorage（`utils/forumDraft.ts`，以會員 ID 區分；`composables/useDraftAutosave.ts`），
+  送出成功或「捨棄草稿」時刪除；檢查與送出內容在 `utils/forumCompose.ts`（長度與後端 DTO 相同）。
+  `/forum/:id` 仍是舊版（`ForumView.vue`，回覆 / 留言 / 在討論串中編輯仍用舊的 `NewTopicModal` 與 `forumStore` 的草稿側欄）。新程式放新的資料夾、用 TS，不要再擴充舊的 `forumStore`；
   列表用後端回傳的 `excerpt` / `thumbnailUrl` / 大頭貼，不要再逐篇下載內文
 - **論壇編輯器**：`components/contents/TiptapEditor.vue`（Tiptap 3）。ProseMirror 相關 import 一律用 `@tiptap/pm/*`，
   不要直接 import `prosemirror-*`（版本不同時 `instanceof` 會失效）；StarterKit 已內含 Underline / Link，不要重複加入
@@ -77,14 +80,14 @@ src/
 │   ├── common/             HtmlIframe
 │   ├── chat/               ChatWidget (全站客服)
 │   ├── movies/             MovieCarousel (首頁近期上映輪播) / TmdbAttribution
-│   ├── contents/forum/     新版論壇元件：CategoryNav / TopicCard
+│   ├── contents/forum/     新版論壇元件：CategoryNav / TopicCard / ComposeDialog（編輯器）/ EntrustFields / CategoryCreateForm
 │   ├── contents/           舊版論壇：TopicListView（外層卡片，量測寬度）→ ThreadDetailView（詳情）/ TopicList（列表）；其餘為 ThreadPost、InteractionButtons、NewTopicModal 等
 │   ├── point/  users/
 │   └── pointshop/          Cart (全站購物車側欄，掛在 App.vue) 與商城元件
-├── composables/            （全部為 TS）useForumPost / useLoginGuardAlert / useWindowsWidth / useAddToCart / useDesktopExpand；
+├── composables/            （全部為 TS）useForumPost / useLoginGuardAlert / useDraftAutosave（新版編輯器的草稿自動儲存）/ useWindowsWidth / useAddToCart / useDesktopExpand；
 │                           論壇列表與詳情：useForumNavigation / useTopicListLayout / useTopicSort / useTopicInteractionHandlers /
 │                           useForumInteractionSync / useThreadReply / useThreadPagination / useBestAnswer
-├── utils/                  （全部為 TS）contentBody / sanitizeHtml / safeChatHtml / html（escapeHtml）/ apiError / postPreview / missionDisplay（「我的任務」的標題 / 狀態文字，MyTask 與會員中心共用）/ forumCategories（分類樹）/ relativeTime / pointShopUtils / pointShopSwal / avatar / pagination / movie / rechargeOrder
+├── utils/                  （全部為 TS）contentBody / sanitizeHtml / safeChatHtml / html（escapeHtml）/ apiError / postPreview / missionDisplay（「我的任務」的標題 / 狀態文字，MyTask 與會員中心共用）/ forumCategories（分類樹）/ relativeTime / forumDraft（編輯器草稿）/ forumCompose（編輯器表單檢查）/ pointShopUtils / pointShopSwal / avatar / pagination / movie / rechargeOrder
 └── assets/                 css (含 pointshop.css) / scss (Material Kit) / js (Material Kit 外掛) / fonts / img
 ```
 

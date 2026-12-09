@@ -239,9 +239,10 @@ const handleImageDoubleClick = (event) => {
 watch(
   () => props.modelValue,
   (newValue) => {
+    // 空字串也要同步（清空表單、捨棄草稿時編輯器才會跟著清空）
     if (
       editor.value &&
-      newValue &&
+      typeof newValue === "string" &&
       typeof editor.value.getHTML === "function" &&
       editor.value.getHTML() !== newValue
     ) {
