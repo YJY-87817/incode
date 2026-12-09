@@ -20,44 +20,6 @@ namespace incode.MVC.Services.Contents
             _missionService = missionService;
         }
 
-        // 取得特定內容的所有互動
-
-        public async Task<List<ContentInteractionDto>> GetContentInteractions(int contentId)
-    {
-      return await _context.ContentInteraction
-        .Where(ci => ci.ContentId == contentId)
-        .Include(ci => ci.Category)
-        .Select(ci => new ContentInteractionDto
-        {
-          ContentInteractionId = ci.ContentInteractionId,
-          InteractionCategoryId = ci.CategoryId,
-          InteractionCategoryName = ci.Category.Name,
-          ContentId = ci.ContentId,
-          UserId = ci.UserId,
-          CreatedAt = ci.CreatedAt ?? DateTime.Now
-        })
-        .ToListAsync();
-    }
-
-    // 取得當前使用者對特定內容的互動類型
-    public async Task<List<ContentInteractionDto>> GetUserInteraction(int contentId, int userId)
-    {
-      return await _context.ContentInteraction
-        .Where(ci => ci.ContentId == contentId && ci.UserId == userId)
-        .Include(ci => ci.Category)
-        .Select(ci => new ContentInteractionDto
-        {
-          ContentInteractionId = ci.ContentInteractionId,
-          InteractionCategoryId = ci.CategoryId,
-          InteractionCategoryName = ci.Category.Name,
-          ContentId = ci.ContentId,
-          UserId = ci.UserId,
-          CreatedAt = ci.CreatedAt ?? DateTime.Now
-        })
-        .ToListAsync();
-    }
-
-
     // 新增或移除互動（Toggle）
     // 如果使用者已經有該互動 -> 刪除（取消）
     // 如果使用者沒有該互動 -> 新增
@@ -142,36 +104,6 @@ namespace incode.MVC.Services.Contents
       return await CurrentStateAsync(dto);
     }
 
-
-    // 取得互動分類列表
-
-    public async Task<List<InteractionCategory>> GetInteractionCategory()
-    {
-      return await _context.InteractionCategory.ToListAsync();
-    }
-
-
-    // 統計內容的互動數（按分類）
-
-    public async Task<object> GetInteractionStats(int contentId)
-    {
-      var stats = await _context.ContentInteraction
-        .Where(ci => ci.ContentId == contentId)
-        .GroupBy(ci => ci.Category.Name)
-        .Select(g => new
-        {
-          InteractionType = g.Key,
-          Count = g.Count()
-        })
-        .ToListAsync();
-
-      return new
-      {
-        ContentId = contentId,
-        InteractionStats = stats,
-        TotalInteractions = stats.Sum(s => s.Count)
-      };
-    }
 
     public async Task<Dictionary<int, HashSet<int>>> GetUserInteractionLookupAsync(IEnumerable<int> contentIds, int? userId)
     {
@@ -417,75 +349,6 @@ namespace incode.MVC.Services.Contents
         .Where(ic => ic.IsActive == 1 && candidateNames.Contains(ic.Name))
         .Select(ic => ic.InteractionCategoryId)
         .FirstOrDefaultAsync();
-    }
-
-    public async Task<bool> IsPublicInteractionCategoryAsync(int interactionCategoryId)
-    {
-      var bestCategoryId = await GetBestAnswerCategoryIdAsync();
-      return bestCategoryId != 0 && interactionCategoryId == bestCategoryId;
-    }
-
-    public async Task<int?> GetBestAnswerContentId(int entrustMissionId)
-    {
-      var bestCategoryId = await GetBestAnswerCategoryIdAsync();
-      if (bestCategoryId == 0)
-      {
-        return null;
-      }
-
-      var bestDescription = $"entrust_mission:{entrustMissionId}";
-      var bestAnswer = await _context.ContentInteraction
-        .AsNoTracking()
-        .Where(ci => ci.CategoryId == bestCategoryId && ci.Description == bestDescription)
-        .Select(ci => ci.ContentId)
-        .FirstOrDefaultAsync();
-
-      return bestAnswer == 0 ? null : bestAnswer;
-    }
-
-    public async Task<List<ContentInteractionDto>> GetInteractions(
-      int? contentId,
-      int? userId,
-      int? interactionCategoryId,
-      int? entrustMissionId)
-    {
-      var query = _context.ContentInteraction
-        .AsNoTracking()
-        .Include(ci => ci.Category)
-        .AsQueryable();
-
-      if (contentId.HasValue)
-      {
-        query = query.Where(ci => ci.ContentId == contentId.Value);
-      }
-
-      if (userId.HasValue)
-      {
-        query = query.Where(ci => ci.UserId == userId.Value);
-      }
-
-      if (interactionCategoryId.HasValue)
-      {
-        query = query.Where(ci => ci.CategoryId == interactionCategoryId.Value);
-      }
-
-      if (entrustMissionId.HasValue)
-      {
-        var bestDescription = $"entrust_mission:{entrustMissionId.Value}";
-        query = query.Where(ci => ci.Description == bestDescription);
-      }
-
-      return await query
-        .Select(ci => new ContentInteractionDto
-        {
-          ContentInteractionId = ci.ContentInteractionId,
-          InteractionCategoryId = ci.CategoryId,
-          InteractionCategoryName = ci.Category.Name,
-          ContentId = ci.ContentId,
-          UserId = ci.UserId,
-          CreatedAt = ci.CreatedAt ?? DateTime.Now
-        })
-        .ToListAsync();
     }
   }
 }

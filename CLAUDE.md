@@ -799,10 +799,17 @@ incode/
     - 舊版論壇 store 存在瀏覽器的資料（localStorage 的 `forum`，含舊版的多份草稿）在啟動時刪除（`utils/legacyStorage.ts`）；**舊版的草稿不會搬到新版**（尚未上線，沒有使用者的草稿）
     - **主動登出時刪除這個瀏覽器裡所有的論壇草稿**（`forumDraft.clearAllDrafts`，在 `authStore.logout`），共用電腦上不留下內容；登入逾時（401）不刪，重新登入後可以繼續編輯
     - 討論串頁的成功訊息改用 `notify()`：前一則還沒消失時，原本的計時器會把新訊息提早關掉（例如檢舉後馬上打賞，看不到「已打賞」）
-    - 後端仍保留舊版使用的 API（`GET api/ContentApi/{id}/children`、`GET api/ContentInteractionApi/best-answer/{id}` 等），前端已不再使用
+    - 後端仍保留舊版使用的 API（`GET api/ContentApi/{id}/children`、`GET api/ContentInteractionApi/best-answer/{id}` 等），前端已不再使用（修正紀錄 69 已刪除）
     - 測試：後端 `ThreadApiTests`（`locate`：回文 / 留言回覆 / 主題底下的留言的主題與頁碼、刪除的主題 404）；前端 `utils/legacyStorage.test.ts`；
       以 Playwright 攔截 API 實測：回文連結導向第 2 頁並捲動、留言連結展開留言並捲動到留言、`/forum/t/1` 轉址、隱藏的回文收合與顯示、檢舉、隱藏、打賞（點數不足顯示在對話框、成功訊息）、
       選最佳解答（標示、按鈕消失、委託改為已結案）、找不到的主題；第 1～3 批的冒煙測試重跑通過，沒有 JS 錯誤
+69. 刪除舊版論壇使用、前端已不再呼叫的後端 API（論壇重寫之後）：
+    - `GET api/ContentApi/{id}/children`（新版討論串用 `GET api/ThreadApi/{id}/posts`）與 `ContentService.GetChildrenByContentId`
+    - `ContentInteractionApi` 的所有查詢端點：`GET`（依條件查詢互動）、`GET content/{id}`、`GET user/{id}`、`GET category`、`GET stats/{id}`、`GET best-answer/{id}`、`GET best-answer?entrustMissionId=`，
+      以及只有它們使用的服務方法（`GetContentInteractions`、`GetUserInteraction`、`GetInteractionCategory`、`GetInteractionStats`、`GetBestAnswerContentId`、`IsPublicInteractionCategoryAsync`、`GetInteractions`）。
+      Controller 只剩 `POST`（互動切換）與 `POST best-answer`；互動紀錄不再能從前台 API 查詢（修正紀錄 31 的權限檢查隨端點一起移除），管理員看檢舉用後台的檢舉清單
+    - 保留 `me/replies`、`me/comments`：不是舊版論壇使用的，前端目前也沒有呼叫
+    - 測試：分頁測試（`PagingTests`、`SqlServerPagingTests`）改測 `ThreadApi` / `ThreadService` 的回文分頁；`SecondAuditMediumTests` 的 4 個互動查詢權限測試改為確認這些端點對匿名、會員、管理員都回 404 / 405
 
 ## 全專案檢查結果（2026-11）
 

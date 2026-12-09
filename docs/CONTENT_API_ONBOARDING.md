@@ -167,9 +167,11 @@ D. 前後端協作關鍵
 - 軟刪除對查詢結果有直接影響（列表只撈 `IsActive == 1`）
 
 
-2-7. 取回覆/子回覆
-- `GET /api/ContentApi/{id}/children?types=2,3&page=1&pageSize=20`
-- 走 `GetChildrenByContentId`（分頁，每頁最多 100 筆）。原本的 `GET /{id}/comments`（全量）已移除
+2-7. 取回覆/子回覆（討論串）
+- `GET /api/ThreadApi/{id}`：主題 + 分類 + 委託摘要
+- `GET /api/ThreadApi/{id}/posts?type=2&page=1&pageSize=20&order=oldest`：回文 / 留言 / 留言回覆（分頁，每頁最多 100 筆，附內文 HTML、讚數、登入者自己的互動）
+- `GET /api/ThreadApi/locate/{contentId}`：回文 / 留言所屬的主題與頁碼
+- 走 `ThreadService`。舊版論壇用的 `GET /api/ContentApi/{id}/children` 與 `GET /{id}/comments` 已移除
 
 
 2-8. 取「我的內容」系列
@@ -203,7 +205,7 @@ D. 前後端協作關鍵
 - `incode.MVC/ApiControllers/Contents/ContentInteractionApiController.cs`
 
 3-2. Toggle 行為
-- `POST /api/ContentInteractionApi`
+- `POST /api/ContentInteractionApi`（這個 Controller 只剩這支與 `POST best-answer`；舊版論壇用的查詢端點 `GET content/{id}`、`user/{id}`、`category`、`stats/{id}`、`best-answer/{id}`、依條件查詢互動已移除）
 - 同一 user + content + category：存在就移除，不存在就新增
 - 回傳 `isRemoved` 告知前端現在是新增還取消
 

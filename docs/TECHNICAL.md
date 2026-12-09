@@ -266,15 +266,16 @@ RechargeResult.vue    GET api/PointRechargeApi/order/{orderNo}   輪詢約 20 �
 
 | 功能 | 端點（`api/ContentApi`、`ContentInteractionApi`、`CategoryApi`） |
 |---|---|
-| 列表 / 單篇 / 子內容 | `GET /`、`GET /{id}`、`GET /{id}/children` |
+| 列表 / 單篇 | `GET /`、`GET /{id}` |
+| 討論串（`api/ThreadApi`） | `GET /{id}`（主題 + 委託摘要）、`GET /{id}/posts`（回文 / 留言分頁，附內文 HTML 與互動）、`GET /locate/{contentId}`（所屬主題與頁碼） |
 | 發文 / 編輯 / 刪除 | `POST /`（需登入）、`PUT /{id}`、`DELETE /{id}` |
 | 我的內容 | `GET /me/posts`、`/me/replies`、`/me/comments`、`/me/liked-contents`、`/me/bookmarked-contents` |
 | 會員的主題（個人頁） | `GET /user/{userId}/posts`（不需登入，只列公開中的主題） |
-| 互動 | `POST ContentInteractionApi`（只接受按讚 / 隱藏 / 收藏 / 檢舉，其他分類回 400）、`GET .../content/{id}`、`.../user/{id}`、`.../stats/{id}` |
+| 互動 | `POST ContentInteractionApi`（只接受按讚 / 隱藏 / 收藏 / 檢舉，其他分類回 400；沒有查詢端點） |
 | 最佳解答 / 打賞 | `POST ContentInteractionApi/best-answer`、`POST ContentApi/{id}/tip` |
 | 分類 | `GET CategoryApi`、`POST CategoryApi`（需登入，會員可新增） |
 
-前端對應：`ForumView.vue` → `TopicListView.vue`（列表）、`ThreadPost.vue`（討論串）、`TiptapEditor.vue`（Tiptap 3 編輯器）、`forumStore.ts`（狀態，actions 在 `stores/forum/actions/`）。內容以 `HtmlIframe` 顯示，並經 `utils/sanitizeHtml.ts` 過濾。
+前端對應：`ForumHomeView.vue`（列表，狀態在 `topicListStore.ts`）、`ThreadView.vue`（討論串）、`ComposeDialog.vue`（編輯器，內含 `TiptapEditor.vue`）。內容以 `HtmlIframe` 顯示，並經 `utils/sanitizeHtml.ts` 過濾。
 
 ### 6.3 點數商城（`Services/PointShop/`）
 

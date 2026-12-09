@@ -1,4 +1,3 @@
-using System.Linq;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,57 +15,6 @@ namespace incode.MVC.ApiControllers.Contents
     public ContentInteractionApiController(IContentInteractionService contentInteractionService)
     {
       _contentInteractionService = contentInteractionService;
-    }
-
-    // 取得特定內容的所有互動記錄
-    // GET https://localhost:7190/api/contentinteractionapi/content/{contentId}
-    // Path Parameters:
-    //   - contentId (int): 內容ID
-    // Response: { contentId, interactions: [], count }
-    // 範例: GET https://localhost:7190/api/contentinteractionapi/content/1
-    // 會列出每位會員的互動（含檢舉、隱藏），只限管理員（前端沒有使用）
-    [HttpGet("content/{contentId}")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> GetContentInteractions(int contentId)
-    {
-      // 互動資料由 ContentInteractionService 統一查詢
-      var interactions = await _contentInteractionService.GetContentInteractions(contentId);
-      return Ok(new
-      {
-        ContentId = contentId,
-        Interactions = interactions,
-        interactions.Count
-      });
-    }
-
-    // 取得當前user對指定內容的所有互動(需登入)
-    // GET https://localhost:7190/api/contentinteractionapi/user/{contentId}
-    // 需要登入，使用者ID自動從Claims取得
-    // 範例: GET https://localhost:7190/api/contentinteractionapi/user/3
-    [HttpGet("user/{contentId}")]
-    [Authorize]
-    public async Task<IActionResult> GetUserInteraction(int contentId)
-    {
-      if (contentId <= 0)
-        return BadRequest(new { message = "ContentId 必須大於 0" });
-
-      // 從Claims 中取得當前使用者 ID
-      var userId = User.GetId();
-      if (userId == 0)
-        return Unauthorized(new { message = "無法取得使用者ID" });
-
-      // 交由 ContentInteractionService 查使用者互動
-      var interactions = await _contentInteractionService.GetUserInteraction(contentId, userId);
-      if (interactions == null || interactions.Count == 0)
-        return Ok(new { message = "此使用者尚未對該內容進行互動", interactions = Array.Empty<object>() });
-
-      return Ok(new
-      {
-        ContentId = contentId,
-        UserId = userId,
-        Interactions = interactions,
-        interactions.Count
-      });
     }
 
     // 新增或切換互動（Toggle）
@@ -118,30 +66,6 @@ namespace incode.MVC.ApiControllers.Contents
     // 原本的 DELETE api/contentinteractionapi/{contentId}/{userId}/{interactionCategoryId} 沒有登入檢查、
     // userId 由網址指定（任何人都能刪除別人的互動，包含最佳解答紀錄），且前端沒有使用，已移除；取消互動請用 POST 切換
 
-    // 取得互動分類列表
-    // GET https://localhost:7190/api/contentinteractionapi/category
-    // Response: 返回所有可用的互動分類列表
-    // 範例: GET https://localhost:7190/api/contentinteractionapi/category
-    [HttpGet("category")]
-    public async Task<IActionResult> GetInteractionCategory()
-    {
-      var categories = await _contentInteractionService.GetInteractionCategory();
-      return Ok(categories);
-    }
-
-    // 統計指定內容的互動數量（按互動分類）
-    // GET https://localhost:7190/api/contentinteractionapi/stats/{contentId}
-    // 範例: GET https://localhost:7190/api/contentinteractionapi/stats/1
-    // Response: 返回各互動分類的統計數據
-    [HttpGet("stats/{contentId}")]
-    public async Task<IActionResult> GetInteractionStats(int contentId)
-    {
-      if (contentId <= 0) return BadRequest(new { message = "ContentId 必須大於 0" });
-
-      var stats = await _contentInteractionService.GetInteractionStats(contentId);
-      return Ok(stats);
-    }
-
     // 指定最佳解答
     // POST https://localhost:7190/api/contentinteractionapi/best-answer
     [HttpPost("best-answer")]
@@ -177,89 +101,7 @@ namespace incode.MVC.ApiControllers.Contents
       return Ok(result);
     }
 
-    // 查詢委託任務的最佳解答
-    // GET https://localhost:7190/api/contentinteractionapi/best-answer/{entrustMissionId}
-    // Path Parameters:
-    //   - entrustMissionId (int): 委託任務ID
-    // Response: { entrustMissionId, bestAnswerContentId }
-    // 範例: GET https://localhost:7190/api/contentinteractionapi/best-answer/2
-    [HttpGet("best-answer/{entrustMissionId}")]
-    public async Task<IActionResult> GetBestAnswer(int entrustMissionId)
-    {
-      if (entrustMissionId <= 0)
-        return BadRequest(new { message = "EntrustMissionId 必須大於 0" });
-
-      var bestAnswerContentId = await _contentInteractionService.GetBestAnswerContentId(entrustMissionId);
-
-      return Ok(new
-      {
-        EntrustMissionId = entrustMissionId,
-        BestAnswerContentId = bestAnswerContentId
-      });
-    }
-
-    // 查詢委託任務的最佳解答 (QueryString 版本)
-    // GET https://localhost:7190/api/contentinteractionapi/best-answer?entrustMissionId=2
-    [HttpGet("best-answer")]
-    public async Task<IActionResult> GetBestAnswerByQuery([FromQuery] int entrustMissionId)
-    {
-      if (entrustMissionId <= 0)
-        return BadRequest(new { message = "EntrustMissionId 必須大於 0" });
-
-      var bestAnswerContentId = await _contentInteractionService.GetBestAnswerContentId(entrustMissionId);
-
-      return Ok(new
-      {
-        EntrustMissionId = entrustMissionId,
-        BestAnswerContentId = bestAnswerContentId
-      });
-    }
-
-    // 依條件查詢互動 (QueryString 版本)
-    // GET https://localhost:7190/api/contentinteractionapi?interactionCategoryId=5
-    // GET https://localhost:7190/api/contentinteractionapi?entrustMissionId=2
-    [HttpGet]
-    public async Task<IActionResult> GetInteractions(
-      [FromQuery] int? contentId,
-      [FromQuery] int? userId,
-      [FromQuery] int? interactionCategoryId,
-      [FromQuery] int? entrustMissionId)
-    {
-      if (contentId.HasValue && contentId <= 0)
-        return BadRequest(new { message = "ContentId 必須大於 0" });
-
-      if (userId.HasValue && userId <= 0)
-        return BadRequest(new { message = "UserId 必須大於 0" });
-
-      if (interactionCategoryId.HasValue && interactionCategoryId <= 0)
-        return BadRequest(new { message = "InteractionCategoryId 必須大於 0" });
-
-      if (entrustMissionId.HasValue && entrustMissionId <= 0)
-        return BadRequest(new { message = "EntrustMissionId 必須大於 0" });
-
-      // 回應含每筆互動的 UserId：只能查自己的、公開的分類（最佳解答），或由管理員查詢。
-      // 原本不需登入就能查出誰檢舉、隱藏、收藏了什麼
-      var currentUserId = User.GetId();
-      var isOwnQuery = currentUserId > 0 && userId == currentUserId;
-      if (!User.IsInRole("Admin") && !isOwnQuery)
-      {
-        var isPublic = interactionCategoryId.HasValue
-          && await _contentInteractionService.IsPublicInteractionCategoryAsync(interactionCategoryId.Value);
-        if (!isPublic)
-          return StatusCode(StatusCodes.Status403Forbidden, new { message = "只能查詢自己的互動紀錄或最佳解答" });
-      }
-
-      var interactions = await _contentInteractionService.GetInteractions(
-        contentId,
-        userId,
-        interactionCategoryId,
-        entrustMissionId);
-
-      return Ok(new
-      {
-        Interactions = interactions,
-        interactions.Count
-      });
-    }
+    // 舊版論壇使用的查詢端點已移除（修正紀錄 69）：GET content/{id}、user/{id}、category、stats/{id}、best-answer/{id}、best-answer?、
+    // 以及依條件查詢互動的 GET api/contentinteractionapi。新版討論串以 GET api/ThreadApi 一次取得讚數、登入者自己的互動與最佳解答
   }
 }

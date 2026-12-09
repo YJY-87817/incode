@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using incode.MVC.Services.Contents;
 
 namespace incode.MVC.Tests;
@@ -18,6 +19,14 @@ public class SqlServerPagingTests : IClassFixture<SqlServerFixture>
         var points = new PointLogService(context);
         var interactions = new ContentInteractionService(context, points, new PointReserveService(context, points), new FakeMissionService());
         return new ContentService(context, storage: null!, interactions, new FakeMissionService()); // 查詢不會用到檔案存放
+    }
+
+    // 討論串的回文分頁（取代已刪除的 ContentApi/{id}/children）；測試資料的內文不是檔案路徑，不會用到檔案存放
+    private static ThreadService CreateThreadService(incodedatabaseContext context)
+    {
+        var points = new PointLogService(context);
+        var interactions = new ContentInteractionService(context, points, new PointReserveService(context, points), new FakeMissionService());
+        return new ThreadService(context, storage: null!, interactions, NullLogger<ThreadService>.Instance);
     }
 
     private async Task<int> SeedTopic()
@@ -44,10 +53,10 @@ public class SqlServerPagingTests : IClassFixture<SqlServerFixture>
         var service = CreateService(context);
 
         var list = await service.GetContents(null, page, pageSize, null, null, null, null);
-        var children = await service.GetChildrenByContentId(topicId, null, page, pageSize, null);
+        var posts = await CreateThreadService(context).GetPostsAsync(topicId, ContentTypes.Reply, page, pageSize, newestFirst: false, viewerId: null);
 
         Assert.NotNull(list);
-        Assert.NotEmpty(children.Items);
+        Assert.NotEmpty(posts!.Items);
     }
 
     // 第三次全專案檢查 54：(page - 1) × pageSize 以 int 計算，極大的頁碼溢位成負的 OFFSET → 500
@@ -62,9 +71,9 @@ public class SqlServerPagingTests : IClassFixture<SqlServerFixture>
         var service = CreateService(context);
 
         var list = await service.GetContents(null, page, pageSize, null, null, null, null);
-        var children = await service.GetChildrenByContentId(topicId, null, page, pageSize, null);
+        var posts = await CreateThreadService(context).GetPostsAsync(topicId, ContentTypes.Reply, page, pageSize, newestFirst: false, viewerId: null);
 
         Assert.Empty(list.Items);
-        Assert.Empty(children.Items);
+        Assert.Empty(posts!.Items);
     }
 }

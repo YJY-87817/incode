@@ -68,60 +68,41 @@ public class SecondAuditMediumTests : IClassFixture<ApiFactory>
     }
 
     // ---------- 31 互動紀錄不能匿名 / 查別人 ----------
+    // 原本以權限檢查限制 GET api/ContentInteractionApi 等查詢端點；舊版論壇刪除後前端不再使用，端點已移除（修正紀錄 69）。
+    // 確認任何人（含管理員）都不能再從前台 API 列出誰檢舉、隱藏、收藏了什麼
 
     [Fact]
-    public async Task Anonymous_cannot_list_someone_elses_interactions()
+    public async Task Interaction_listing_endpoints_are_removed()
     {
         await EnsureInteractionCategoriesAsync();
         var victim = NewUser();
         var contentId = await AddContent(NewUser(), "被檢舉的文章");
         await AddInteraction(victim, contentId, InteractionCategoryIds.Report);
 
-        var anonymous = _factory.CreateAnonymousClient();
+        var clients = new[]
+        {
+            _factory.CreateAnonymousClient(),
+            await _factory.LoginAsync(victim),
+            await _factory.LoginAsync(NewUser(), admin: true),
+        };
+        var urls = new[]
+        {
+            $"/api/ContentInteractionApi?userId={victim}",
+            $"/api/ContentInteractionApi?contentId={contentId}",
+            "/api/ContentInteractionApi?interactionCategoryId=5&entrustMissionId=1",
+            $"/api/ContentInteractionApi/content/{contentId}",
+            $"/api/ContentInteractionApi/user/{contentId}",
+            $"/api/ContentInteractionApi/stats/{contentId}",
+            "/api/ContentInteractionApi/category",
+            "/api/ContentInteractionApi/best-answer/1",
+            "/api/ContentInteractionApi/best-answer?entrustMissionId=1",
+        };
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await anonymous.GetAsync($"/api/ContentInteractionApi?userId={victim}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await anonymous.GetAsync($"/api/ContentInteractionApi?interactionCategoryId={InteractionCategoryIds.Report}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await anonymous.GetAsync($"/api/ContentInteractionApi?contentId={contentId}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync($"/api/ContentInteractionApi/content/{contentId}")).StatusCode);
-    }
-
-    [Fact]
-    public async Task Members_can_list_only_their_own_interactions()
-    {
-        await EnsureInteractionCategoriesAsync();
-        var me = NewUser();
-        var other = NewUser();
-        var contentId = await AddContent(NewUser(), "文章");
-        await AddInteraction(me, contentId, InteractionCategoryIds.Bookmark);
-        var client = await _factory.LoginAsync(me);
-
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/ContentInteractionApi?userId={me}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/api/ContentInteractionApi?userId={other}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/api/ContentInteractionApi/content/{contentId}")).StatusCode);
-    }
-
-    [Fact]
-    public async Task Best_answer_records_stay_public_for_the_forum_page()
-    {
-        // 前端在詳情頁以 interactionCategoryId = 最佳解答 查詢（訪客也會），最佳解答本來就公開顯示在討論串上
-        await EnsureInteractionCategoriesAsync();
-        var contentId = await AddContent(NewUser(), "解答");
-        await AddInteraction(NewUser(), contentId, 5, "entrust_mission:1");
-
-        var response = await _factory.CreateAnonymousClient().GetAsync("/api/ContentInteractionApi?interactionCategoryId=5&entrustMissionId=1");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Admins_can_list_all_interactions_of_a_content()
-    {
-        await EnsureInteractionCategoriesAsync();
-        var contentId = await AddContent(NewUser(), "文章");
-        await AddInteraction(NewUser(), contentId, InteractionCategoryIds.Report);
-        var admin = await _factory.LoginAsync(NewUser(), admin: true);
-
-        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/api/ContentInteractionApi/content/{contentId}")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/api/ContentInteractionApi?contentId={contentId}")).StatusCode);
+        foreach (var client in clients)
+            foreach (var url in urls)
+            {
+                var status = (await client.GetAsync(url)).StatusCode;
+                Assert.True(status is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed, $"{url} → {status}");
+            }
     }
 }
