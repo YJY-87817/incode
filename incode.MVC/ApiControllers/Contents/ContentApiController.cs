@@ -195,58 +195,6 @@ namespace incode.MVC.ApiControllers.Contents
       });
     }
 
-    // 取得當前登入使用者的所有回覆 (type=2)
-    // GET https://localhost:7190/api/ContentApi/me/replies?page=1&pageSize=10
-    // 需要登入
-    [HttpGet("me/replies")]
-    public async Task<IActionResult> GetMyReplies([FromQuery] int page = 1, [FromQuery] int pageSize = 10)
-    {
-      var userId = User.GetId();
-      if (userId <= 0) return Unauthorized(new { message = "無法取得使用者ID" });
-
-      // 交由 ContentService 依 type 篩選使用者回覆
-      var result = await _contentService.GetUserContents(userId, new[] { 2 }, page, pageSize);
-      
-      var resultObj = result as dynamic;
-      return Ok(new
-      {
-        userId,
-        type = 2,
-        items = resultObj.items,
-        count = resultObj.totalCount,
-        totalCount = resultObj.totalCount,
-        page = resultObj.page,
-        pageSize = resultObj.pageSize,
-        totalPages = resultObj.totalPages
-      });
-    }
-
-    // 取得當前登入使用者的所有評論 (type=3,4)
-    // GET https://localhost:7190/api/ContentApi/me/comments?page=1&pageSize=10
-    // 需要登入
-    [HttpGet("me/comments")]
-    public async Task<IActionResult> GetMyComments([FromQuery] int page = 1, [FromQuery] int pageSize = 10)
-    {
-      var userId = User.GetId();
-      if (userId <= 0) return Unauthorized(new { message = "無法取得使用者ID" });
-
-      // 交由 ContentService 依 type 篩選使用者評論
-      var result = await _contentService.GetUserContents(userId, new[] { 3, 4 }, page, pageSize);
-      
-      var resultObj = result as dynamic;
-      return Ok(new
-      {
-        userId,
-        type = new[] { 3, 4 },
-        items = resultObj.items,
-        count = resultObj.totalCount,
-        totalCount = resultObj.totalCount,
-        page = resultObj.page,
-        pageSize = resultObj.pageSize,
-        totalPages = resultObj.totalPages
-      });
-    }
-
     // 取得當前登入使用者按讚的所有content
     // GET https://localhost:7190/api/ContentApi/me/liked-contents?page=1&pageSize=10
     // 需要登入

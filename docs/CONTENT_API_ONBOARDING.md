@@ -176,8 +176,6 @@ D. 前後端協作關鍵
 
 2-8. 取「我的內容」系列
 - `GET /api/ContentApi/me/posts` (type=1)
-- `GET /api/ContentApi/me/replies` (type=2)
-- `GET /api/ContentApi/me/comments` (type=3,4)
 - `GET /api/ContentApi/me/liked-contents`
 - `GET /api/ContentApi/me/bookmarked-contents`
 - `GET /api/ContentApi/user/{userId}/posts?page=1&pageSize=12`：某位會員公開中的主題（個人頁用，不需登入，由新到舊）
