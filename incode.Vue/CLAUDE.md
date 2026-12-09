@@ -26,8 +26,9 @@
 - **任務**：只有平台任務可以「接取」（`taskStore.claimTask`）；委託任務是到討論串回覆，由委託人選最佳解答。
   任務大廳的列表用 `taskStore.filteredMissions` / `filteredEntrusts`（篩選與排序都在 store）；「我的任務」的一筆是 `MyMission`（以 `isEntrust` 區分平台任務與委託，模板中用它縮小型別）。
   頁面上的抽屜 z-index（1090～1100）高於 SweetAlert（1060），從抽屜中跳出 SweetAlert 前要先關閉抽屜
-- **論壇**（2026-12 重寫，見根目錄修正紀錄 65～68；舊版的 `forumStore` / `ForumView` 等已刪除）：
-  - 列表 `/forum`：`views/contents/ForumHomeView.vue`（條件在網址 `?category=&sort=&page=`，狀態在 `stores/contents/topicListStore.ts`）。
+- **論壇**（2026-12 重寫，見根目錄修正紀錄 65～68、70；舊版的 `forumStore` / `ForumView` 等已刪除）：
+  - 列表 `/forum`：`views/contents/ForumHomeView.vue`（條件在網址 `?category=&q=&sort=&page=`，狀態在 `stores/contents/topicListStore.ts`）。
+    標題搜尋 `?q=`：列表頁與導覽列（`NavbarDefault.vue`，桌面版）的搜尋框，關鍵字以 `utils/forumSearch.ts` 整理（後端只比對標題）。
     列表用後端回傳的 `excerpt` / `thumbnailUrl` / 大頭貼，不要再逐篇下載內文
   - 討論串 `/forum/:id`：`views/contents/ThreadView.vue`（資料來自 `api/threadApi.ts`，內文 HTML 已附在回應中，顯示前一律 `normalizeRichContent`）。
     id 是回文 / 留言時以 `threadApi.locate` 導向所屬主題的那一頁並捲動到 `#post-{id}`（我的按讚 / 收藏等頁面連到的可能不是主題；留言另以 `?open=` 展開所屬的留言）。
@@ -88,7 +89,7 @@ src/
 │   ├── point/  users/
 │   └── pointshop/          Cart (全站購物車側欄，掛在 App.vue) 與商城元件
 ├── composables/            （全部為 TS）useLoginGuardAlert / useDraftAutosave（編輯器的草稿自動儲存）/ useThreadContext（討論串頁的共用動作）/ useWindowsWidth / useAddToCart / useDesktopExpand
-├── utils/                  （全部為 TS）contentBody / sanitizeHtml / safeChatHtml / html（escapeHtml）/ apiError / postPreview / missionDisplay（「我的任務」的標題 / 狀態文字，MyTask 與會員中心共用）/ forumCategories（分類樹）/ relativeTime / forumDraft（編輯器草稿）/ forumCompose（編輯器表單檢查）/ forumThread（討論串頁的小工具）/ legacyStorage（刪除已移除功能留在瀏覽器的資料）/ pointShopUtils / pointShopSwal / avatar / pagination / movie / rechargeOrder
+├── utils/                  （全部為 TS）contentBody / sanitizeHtml / safeChatHtml / html（escapeHtml）/ apiError / postPreview / missionDisplay（「我的任務」的標題 / 狀態文字，MyTask 與會員中心共用）/ forumCategories（分類樹）/ relativeTime / forumDraft（編輯器草稿）/ forumCompose（編輯器表單檢查）/ forumThread（討論串頁的小工具）/ forumSearch（標題搜尋的關鍵字）/ legacyStorage（刪除已移除功能留在瀏覽器的資料）/ pointShopUtils / pointShopSwal / avatar / pagination / movie / rechargeOrder
 └── assets/                 css (含 pointshop.css) / scss (Material Kit) / js (Material Kit 外掛) / fonts / img
 ```
 
