@@ -255,6 +255,13 @@ onMounted(() => {
   if (route.query.tab === "register") {
     step.value = 1;
   }
+  // 後端沒有設定 Google 登入時導回這裡（AuthApi/login-google）；清掉參數，重新整理不會再提示
+  if (route.query.googleError) {
+    Swal.fire({ icon: "warning", title: "目前無法使用 Google 登入", text: "請改用 Email 與密碼登入" });
+    const query = { ...route.query };
+    delete query.googleError;
+    router.replace({ query });
+  }
 });
 </script>
 

@@ -160,8 +160,12 @@ namespace incode.MVC.ApiControllers.Users
 
         // 1. 前端點擊「Google 登入」後，導向這裡
         [HttpGet("login-google")]
-        public IActionResult LoginGoogle()
+        public async Task<IActionResult> LoginGoogle([FromServices] IAuthenticationSchemeProvider schemes)
         {
+            // 沒有設定 Google 金鑰的環境不會註冊這個方案（Program.cs）；這裡是整頁導向，回到登入頁由前端顯示原因
+            if (await schemes.GetSchemeAsync(GoogleDefaults.AuthenticationScheme) == null)
+                return Redirect($"{_frontendUrl}/auth?googleError=unavailable");
+
             var properties = new AuthenticationProperties
             {
                 // Google 登入成功後，後端會自動回調這個網址 (GoogleResponse)

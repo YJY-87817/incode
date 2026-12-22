@@ -158,7 +158,7 @@ ApiController / Controller  →  Service (介面)  →  incodedatabaseContext (E
 | `ConnectionStrings:incodedatabase` | 資料庫連線（預設 LocalDB；Docker profile 以環境變數覆寫） |
 | `App:FrontendUrl` | 前端網址：Google 登入導回、重設密碼信連結、綠界 `ClientBackURL`、AI 回覆連結；並自動加入 CORS |
 | `App:CorsOrigins` | 額外 CORS 允許來源（其他 port、ngrok 等） |
-| `Authentication:Google:ClientId / ClientSecret` | Google OAuth（Secret 放 user-secrets） |
+| `Authentication:Google:ClientId / ClientSecret` | Google OAuth（Secret 放 user-secrets）；沒設定時只停用 Google 登入 |
 | `EmailSettings:*` | 寄信（忘記密碼）；`EmailService` 讀根層級 |
 | `GeminiApiKey` | AI 客服 |
 | `TmdbApiKey` | 首頁「近期上映」電影輪播（`TmdbService`）。放 TMDB v4 **API Read Access Token**（以 Bearer 標頭傳送）；未設定時 API 回 503、前端不顯示該區塊 |

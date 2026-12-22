@@ -66,8 +66,11 @@ const string MemberScheme = AuthSchemes.Member;
 static bool IsApiOrHub(PathString path) => path.StartsWithSegments("/api") || path.StartsWithSegments("/chatHub");
 const string AdminScheme = AuthSchemes.Admin;
 
+var googleConfigured = !string.IsNullOrWhiteSpace(builder.Configuration["Authentication:Google:ClientId"])
+    && !string.IsNullOrWhiteSpace(builder.Configuration["Authentication:Google:ClientSecret"]);
+
 // 使用 PolicyScheme 作為預設，根據 cookie 存在情況選擇要用哪個 scheme Authenticate
-builder.Services.AddAuthentication(options =>
+var authenticationBuilder = builder.Services.AddAuthentication(options =>
 {
     // 將 DefaultScheme 指向我們的「智慧轉發」方案
     options.DefaultScheme = "SmartScheme";
@@ -158,8 +161,11 @@ builder.Services.AddAuthentication(options =>
     options.Cookie.HttpOnly = true;
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
     options.Cookie.SameSite = SameSiteMode.Lax;
-})
-    .AddGoogle(googleOptions =>
+});
+// 只有設定了 ClientId 與 ClientSecret 才註冊：這個方案每個請求都會初始化，缺少金鑰時連不需登入的請求都會丟例外（500）
+if (googleConfigured)
+{
+    authenticationBuilder.AddGoogle(googleOptions =>
     {
       // 不寫入預設方案（SmartScheme 有後台 Cookie 時會轉給 AdminAuth，覆蓋後台登入）
       googleOptions.SignInScheme = AuthSchemes.External;
@@ -167,6 +173,7 @@ builder.Services.AddAuthentication(options =>
       googleOptions.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"];
       googleOptions.SaveTokens = true; // 讓 Google 登入後，將 Token 暫存，方便我們在 Controller 取出 Email
     });
+}
 builder.Services.AddAuthorization();
 // owen以上
 builder.Services.AddControllersWithViews(); // 後台 MVC + 前台 API Controller
@@ -221,6 +228,9 @@ var app = builder.Build();
 var ecpaySettingsError = EcpayService.CheckSettings(app.Configuration, app.Environment);
 if (ecpaySettingsError != null)
   throw new InvalidOperationException(ecpaySettingsError);
+
+if (!googleConfigured)
+  app.Logger.LogWarning("未設定 Authentication:Google 的 ClientId / ClientSecret，Google 登入停用");
 
 // 5. HTTP
 
