@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using System;
+using System.ComponentModel.DataAnnotations;
 
 
 namespace incode.MVC.ApiControllers.Contents
@@ -30,7 +31,9 @@ namespace incode.MVC.ApiControllers.Contents
     //所有content
     //https://localhost:7190/api/ContentApi
     [HttpGet]
-    public async Task<IActionResult> GetContents([FromQuery] int? categoryId, [FromQuery] string? keyword, [FromQuery] string? types, [FromQuery] string? sortBy, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
+    public async Task<IActionResult> GetContents([FromQuery] int? categoryId,
+      [FromQuery, StringLength(ContentLimits.MaxTitleLength, ErrorMessage = "搜尋關鍵字最多 200 字")] string? keyword,
+      [FromQuery] string? types, [FromQuery] string? sortBy, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
     {
       var userId = User.GetId();
       // 查詢條件與分頁交給 ContentService 統一處理

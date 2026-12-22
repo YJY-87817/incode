@@ -30,6 +30,16 @@ export interface LoginPayload {
   rememberMe?: boolean;
 }
 
+/** localStorage 裡目前記錄的登入會員（其他分頁可能已改寫） */
+const persistedUserId = (): number | null => {
+  try {
+    const saved = JSON.parse(localStorage.getItem("auth") ?? "null") as { user?: { id?: number } | null } | null;
+    return saved?.user?.id ?? null;
+  } catch {
+    return null;
+  }
+};
+
 export const useAuthStore = defineStore(
   "auth",
   () => {
@@ -153,6 +163,25 @@ export const useAuthStore = defineStore(
       }
     }
 
+    /**
+     * 另一個分頁主動登出時，這個分頁也改為未登入（useLogoutSync）；回傳是否改為未登入。
+     * 這個分頁可能剛好在登出後又存了一次草稿，所以再刪一次
+     */
+    function applyLogoutFromOtherTab(): boolean {
+      if (!user.value) return false;
+      // 分頁在背景被凍結時，通知可能很晚才收到，那時其他分頁可能已重新登入：
+      // 不能改成未登入（會覆寫新的登入紀錄）；是別的會員時改用目前登入的會員
+      const persistedId = persistedUserId();
+      if (persistedId !== null) {
+        if (persistedId !== user.value.id) void checkAuth();
+        return false;
+      }
+      user.value = null;
+      isAuthenticated.value = false;
+      clearAllDrafts();
+      return true;
+    }
+
     async function checkAuth(): Promise<boolean> {
       try {
         const res = await axios.get<AuthCheckResponse>("/AuthApi/check");
@@ -187,6 +216,7 @@ export const useAuthStore = defineStore(
       login,
       register,
       logout,
+      applyLogoutFromOtherTab,
       checkAuth,
       updateUserInfo,
       forgotPassword,

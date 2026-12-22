@@ -255,6 +255,8 @@ export interface ThreadLocation {
   topicId: number;
   /** 所屬的回文（直接掛在主題底下的留言為 null） */
   replyId: number | null;
+  /** 所屬的留言（內容是留言時為自己）；主題與回文為 null */
+  commentId: number | null;
   /** 回文在「由舊到新」排序中的頁碼 */
   page: number;
 }

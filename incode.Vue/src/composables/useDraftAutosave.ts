@@ -47,13 +47,18 @@ export function useDraftAutosave<T>(options: DraftAutosaveOptions<T>) {
     if (result === "saved") savedAt.value = now.toISOString();
   };
 
-  /** 刪除草稿，並放棄尚未儲存的變更 */
-  const discard = () => {
+  /** 放棄尚未儲存的變更並清除狀態，不刪除已存的草稿（登出 / 換帳號時：userId 已經不是原本的會員） */
+  const reset = () => {
     cancelTimer();
     pending = false;
-    if (userId.value && target.value) clearDraft(userId.value, target.value);
     status.value = "idle";
     savedAt.value = null;
+  };
+
+  /** 刪除草稿，並放棄尚未儲存的變更 */
+  const discard = () => {
+    reset();
+    if (userId.value && target.value) clearDraft(userId.value, target.value);
   };
 
   watch(
@@ -75,5 +80,5 @@ export function useDraftAutosave<T>(options: DraftAutosaveOptions<T>) {
     if (typeof window !== "undefined") window.removeEventListener("pagehide", onPageHide);
   });
 
-  return { status, savedAt, flush, discard };
+  return { status, savedAt, flush, reset, discard };
 }

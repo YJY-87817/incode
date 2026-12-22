@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 某篇主題 / 回文底下的留言，或某則留言底下的留言回覆（由舊到新，「載入更多」逐頁載入）。
 // 留言以純文字輸入（跳脫後存成 HTML，保留換行）；編輯用完整編輯器，保留舊的格式
-import { computed, nextTick, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import threadApi from "@/api/threadApi";
 import contentApi from "@/api/contentApi";
@@ -167,14 +167,35 @@ const bodyOf = (item: ThreadPost) => normalizeRichContent(item.bodyHtml ?? "", t
 const avatarOf = (item: ThreadPost) => (item.authorAvatarUrl ? toAbsoluteUrl(item.authorAvatarUrl) : "");
 const initial = (name: string) => (name ? name.trim().charAt(0).toUpperCase() : "?");
 
-// 網址 #post-{id} 指向這裡的留言時（從留言的連結導向），第一頁載入後捲動過去
-onMounted(async () => {
-  await loadMore();
+/**
+ * 從留言 / 留言回覆的連結導向時，這個列表要找的內容（沒有時為 null）：
+ * 留言列表找留言本身（#post-{id}）或留言回覆所屬的留言（?comment=），留言回覆的列表找留言回覆本身
+ */
+const linkedId = (): number | null => {
   const match = /^#post-(\d+)$/.exec(route.hash);
-  if (match && items.value.some((i) => i.contentId === Number(match[1]))) {
-    await nextTick();
-    document.getElementById(`post-${match[1]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
+  if (!match) return null;
+  const target = Number(match[1]);
+  if (isNested.value) return ctx.openRepliesFor.value === props.parent.contentId ? target : null;
+  return ctx.openCommentsFor.value === props.parent.contentId ? (ctx.openRepliesFor.value ?? target) : null;
+};
+
+let unmounted = false;
+onBeforeUnmount(() => {
+  unmounted = true;
+});
+
+onMounted(async () => {
+  const wanted = linkedId();
+  await loadMore();
+  if (wanted === null) return;
+  const found = () => items.value.some((i) => i.contentId === wanted);
+  // 不在第一頁時繼續載入到找到為止
+  while (!found() && hasMore.value && !error.value && !unmounted) await loadMore();
+  if (!found() || unmounted) return;
+  // 留言回覆：先展開所屬的留言，由裡面的列表再捲動到留言回覆本身
+  if (!isNested.value && ctx.openRepliesFor.value === wanted) openReplies.value = new Set(openReplies.value).add(wanted);
+  await nextTick();
+  document.getElementById(`post-${wanted}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
 });
 </script>
 

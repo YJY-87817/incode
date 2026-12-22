@@ -163,9 +163,14 @@ public class ThreadApiTests : IClassFixture<ApiFactory>
         Assert.Equal(topicId, ofCommentReply.GetProperty("topicId").GetInt32());
         Assert.Equal(replies[2], ofCommentReply.GetProperty("replyId").GetInt32());
         Assert.Equal(2, ofCommentReply.GetProperty("page").GetInt32()); // 第 3 篇回文，每頁 2 篇
+        Assert.Equal(commentId, ofCommentReply.GetProperty("commentId").GetInt32()); // 留言回覆所屬的留言
+
+        var ofComment = await GetJson(anonymous, $"/api/ThreadApi/locate/{commentId}");
+        Assert.Equal(commentId, ofComment.GetProperty("commentId").GetInt32());
 
         var ofFirstReply = await GetJson(anonymous, $"/api/ThreadApi/locate/{replies[0]}?pageSize=2");
         Assert.Equal(1, ofFirstReply.GetProperty("page").GetInt32());
+        Assert.Equal(JsonValueKind.Null, ofFirstReply.GetProperty("commentId").ValueKind);
 
         var ofTopicComment = await GetJson(anonymous, $"/api/ThreadApi/locate/{topicCommentId}");
         Assert.Equal(JsonValueKind.Null, ofTopicComment.GetProperty("replyId").ValueKind);

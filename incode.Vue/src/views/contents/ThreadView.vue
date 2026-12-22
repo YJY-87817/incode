@@ -2,7 +2,7 @@
 // 討論串頁（/forum/:id）。主題（內文、按讚、收藏、留言）、回文（分頁，網址 ?page=&order=）、打賞、最佳解答、隱藏、檢舉；
 // 回覆與編輯用新版編輯器（ComposeDialog）。id 是回文 / 留言時（舊連結、我的按讚 / 收藏）導向所屬主題的那一頁並捲動到該回文（#post-{id}）
 import { computed, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useRoute, useRouter, type LocationQueryValue } from "vue-router";
 import threadApi from "@/api/threadApi";
 import contentApi from "@/api/contentApi";
 import contentInteractionApi from "@/api/contentInteractionApi";
@@ -37,11 +37,14 @@ const page = computed(() => {
   return Number.isInteger(value) && value > 0 ? value : 1;
 });
 const order = computed<ThreadPostOrder>(() => (route.query.order === "newest" ? "newest" : "oldest"));
-/** 一開始就展開留言的主題 / 回文（從留言的連結導向時） */
-const openCommentsFor = computed(() => {
-  const value = Number(Array.isArray(route.query.open) ? route.query.open[0] : route.query.open);
+const queryId = (raw: LocationQueryValue | LocationQueryValue[] | undefined) => {
+  const value = Number(Array.isArray(raw) ? raw[0] : raw);
   return Number.isInteger(value) && value > 0 ? value : null;
-});
+};
+/** 一開始就展開留言的主題 / 回文（從留言的連結導向時） */
+const openCommentsFor = computed(() => queryId(route.query.open));
+/** 一開始就展開留言回覆的留言（從留言回覆的連結導向時） */
+const openRepliesFor = computed(() => queryId(route.query.comment));
 
 const thread = ref<ThreadDetail | null>(null);
 const notFound = ref(false);
@@ -84,7 +87,7 @@ const redirectToTopic = async (seq: number) => {
     const location = await threadApi.locate(contentId, PAGE_SIZE);
     if (seq !== threadSeq) return;
     if (location.topicId !== contentId) {
-      // 留言：展開所屬回文（或主題）的留言（?open=），捲動到留言本身
+      // 留言：展開所屬回文（或主題）的留言（?open=）；留言回覆再展開所屬留言的回覆（?comment=），捲動到內容本身
       const isComment = location.replyId !== contentId;
       router.replace({
         name: "forum-thread",
@@ -92,6 +95,7 @@ const redirectToTopic = async (seq: number) => {
         query: {
           ...(location.page > 1 ? { page: String(location.page) } : {}),
           ...(isComment ? { open: String(location.replyId ?? location.topicId) } : {}),
+          ...(location.commentId && location.commentId !== contentId ? { comment: String(location.commentId) } : {}),
         },
         hash: `#post-${contentId}`,
       });
@@ -293,6 +297,7 @@ provideThreadContext({
   currentUserId,
   bestContentId: computed(() => entrust.value?.bestContentId ?? null),
   openCommentsFor,
+  openRepliesFor,
   busyIds,
   toggleLike: (post) => toggleInteraction(post, LIKE, "請先登入後再按讚"),
   toggleBookmark: (post) => toggleInteraction(post, BOOKMARK, "請先登入後再收藏"),
