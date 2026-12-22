@@ -20,8 +20,10 @@ import ChatWidget from "@/components/chat/ChatWidget.vue";
 import Cart from "@/components/pointshop/Cart.vue";
 import { onMounted } from "vue";
 import { useAuthStore } from "@/stores/users/auth";
+import { useLogoutSync } from "@/composables/useLogoutSync";
 
 const authStore = useAuthStore();
+useLogoutSync();
 
   onMounted(async () => {
     console.log("App 啟動，檢查登入狀態...");

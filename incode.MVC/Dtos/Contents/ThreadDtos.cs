@@ -43,6 +43,8 @@ namespace incode.MVC.Dtos.Contents
     public int TopicId { get; set; }
     /// <summary>所屬的回文（內容本身是回文，或是回文底下的留言 / 留言回覆）；直接掛在主題底下的留言為 null</summary>
     public int? ReplyId { get; set; }
+    /// <summary>所屬的留言（內容本身是留言，或是留言底下的留言回覆）；主題與回文為 null</summary>
+    public int? CommentId { get; set; }
     /// <summary>回文在「由舊到新」排序中的頁碼（沒有回文時為 1）</summary>
     public int Page { get; set; } = 1;
   }

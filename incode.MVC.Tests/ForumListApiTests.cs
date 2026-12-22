@@ -115,4 +115,15 @@ public class ForumListApiTests : IClassFixture<ApiFactory>
         var anonymous = await ItemOf(_factory.CreateAnonymousClient(), categoryId, topicId);
         Assert.False(anonymous.GetProperty("myInteractions").GetProperty("like").GetBoolean());
     }
+
+    // 修正紀錄 72：標題最長 200 字，更長的關鍵字不可能有結果，直接拒絕
+    [Theory]
+    [InlineData(200, HttpStatusCode.OK)]
+    [InlineData(201, HttpStatusCode.BadRequest)]
+    public async Task Search_keyword_is_limited_to_the_title_length(int length, HttpStatusCode expected)
+    {
+        var keyword = Uri.EscapeDataString(new string('字', length));
+        var response = await _factory.CreateAnonymousClient().GetAsync($"/api/ContentApi?keyword={keyword}");
+        Assert.Equal(expected, response.StatusCode);
+    }
 }

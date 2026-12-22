@@ -199,6 +199,17 @@ watch(open, (value) => {
   }
 });
 
+// 編輯中登出或換了帳號（例如在另一個分頁登出）：不再存草稿，也不顯示「已儲存」；輸入的內容留在畫面上讓使用者自行複製
+watch(userId, (id) => {
+  if (!open.value) return;
+  autosaveEnabled.value = false;
+  autosave.reset();
+  restoredAt.value = null;
+  error.value = id
+    ? "登入的帳號已變更，內容不會再自動儲存，送出時會以目前的帳號發佈"
+    : "你已登出，內容不會再自動儲存，請重新登入後再送出";
+});
+
 const discardDraft = () => {
   if (!confirmingDiscard.value) {
     confirmingDiscard.value = true;

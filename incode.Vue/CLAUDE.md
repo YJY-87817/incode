@@ -26,17 +26,17 @@
 - **任務**：只有平台任務可以「接取」（`taskStore.claimTask`）；委託任務是到討論串回覆，由委託人選最佳解答。
   任務大廳的列表用 `taskStore.filteredMissions` / `filteredEntrusts`（篩選與排序都在 store）；「我的任務」的一筆是 `MyMission`（以 `isEntrust` 區分平台任務與委託，模板中用它縮小型別）。
   頁面上的抽屜 z-index（1090～1100）高於 SweetAlert（1060），從抽屜中跳出 SweetAlert 前要先關閉抽屜
-- **論壇**（2026-12 重寫，見根目錄修正紀錄 65～68、70；舊版的 `forumStore` / `ForumView` 等已刪除）：
+- **論壇**（2026-12 重寫，見根目錄修正紀錄 65～72；舊版的 `forumStore` / `ForumView` 等已刪除）：
   - 列表 `/forum`：`views/contents/ForumHomeView.vue`（條件在網址 `?category=&q=&sort=&page=`，狀態在 `stores/contents/topicListStore.ts`）。
     標題搜尋 `?q=`：列表頁與導覽列（`NavbarDefault.vue`，桌面版）的搜尋框，關鍵字以 `utils/forumSearch.ts` 整理（後端只比對標題）。
     列表用後端回傳的 `excerpt` / `thumbnailUrl` / 大頭貼，不要再逐篇下載內文
   - 討論串 `/forum/:id`：`views/contents/ThreadView.vue`（資料來自 `api/threadApi.ts`，內文 HTML 已附在回應中，顯示前一律 `normalizeRichContent`）。
-    id 是回文 / 留言時以 `threadApi.locate` 導向所屬主題的那一頁並捲動到 `#post-{id}`（我的按讚 / 收藏等頁面連到的可能不是主題；留言另以 `?open=` 展開所屬的留言）。
+    id 是回文 / 留言時以 `threadApi.locate` 導向所屬主題的那一頁並捲動到 `#post-{id}`（我的按讚 / 收藏等頁面連到的可能不是主題；留言另以 `?open=` 展開所屬的留言，留言回覆再以 `?comment=` 展開所屬留言的回覆）。
     貼文卡片（`ThreadPostCard`）、留言（`CommentList`）共用的動作（按讚、收藏、隱藏、檢舉、打賞、最佳解答、刪除、開啟編輯器）由 `composables/useThreadContext.ts` 注入。
     隱藏只影響自己看到的畫面（收合，可以「顯示」）；最佳解答只有委託人在委託徵求中、還沒選過時可以選，不能選自己的內容（後端也會檢查）
   - 編輯器 `components/contents/forum/ComposeDialog.vue`（`target`：`post` 發新主題 / `reply` 回覆主題 / `edit` 編輯，`hideTitle` 用於回文與留言，`version` 為文章的更新時間）。
     草稿**每種內容一份**（新主題一份、每個主題的回文一份、每篇文章的編輯各一份），輸入時自動存在 localStorage（`utils/forumDraft.ts`，以會員 ID 區分；`composables/useDraftAutosave.ts`），
-    送出成功或「捨棄草稿」時刪除，主動登出時全部刪除（`clearAllDrafts`，登入逾時的 401 不刪）；檢查與送出內容在 `utils/forumCompose.ts`（長度與後端 DTO 相同）
+    送出成功或「捨棄草稿」時刪除，主動登出時全部刪除（`clearAllDrafts`，登入逾時的 401 不刪；其他分頁由 `composables/useLogoutSync.ts` 同步登出。它以 localStorage 的 `auth` 被移除判斷，**不要在登出以外的地方移除 `auth`**）；檢查與送出內容在 `utils/forumCompose.ts`（長度與後端 DTO 相同）
   - 頁面上的提示框：對話框（`v-dialog`）裡的錯誤顯示在對話框內；`ThreadView` 的成功訊息用 `notify()`（snackbar，每則重新計時）
 - **論壇編輯器**：`components/contents/TiptapEditor.vue`（Tiptap 3）。ProseMirror 相關 import 一律用 `@tiptap/pm/*`，
   不要直接 import `prosemirror-*`（版本不同時 `instanceof` 會失效）；StarterKit 已內含 Underline / Link，不要重複加入
@@ -88,7 +88,7 @@ src/
 │   ├── contents/           TiptapEditor（編輯器本體）/ lazyTiptapEditor（延遲載入）
 │   ├── point/  users/
 │   └── pointshop/          Cart (全站購物車側欄，掛在 App.vue) 與商城元件
-├── composables/            （全部為 TS）useLoginGuardAlert / useDraftAutosave（編輯器的草稿自動儲存）/ useThreadContext（討論串頁的共用動作）/ useWindowsWidth / useAddToCart / useDesktopExpand
+├── composables/            （全部為 TS）useLoginGuardAlert / useDraftAutosave（編輯器的草稿自動儲存）/ useThreadContext（討論串頁的共用動作）/ useLogoutSync（同步其他分頁的登出）/ useWindowsWidth / useAddToCart / useDesktopExpand
 ├── utils/                  （全部為 TS）contentBody / sanitizeHtml / safeChatHtml / html（escapeHtml）/ apiError / postPreview / missionDisplay（「我的任務」的標題 / 狀態文字，MyTask 與會員中心共用）/ forumCategories（分類樹）/ relativeTime / forumDraft（編輯器草稿）/ forumCompose（編輯器表單檢查）/ forumThread（討論串頁的小工具）/ forumSearch（標題搜尋的關鍵字）/ legacyStorage（刪除已移除功能留在瀏覽器的資料）/ pointShopUtils / pointShopSwal / avatar / pagination / movie / rechargeOrder
 └── assets/                 css (含 pointshop.css) / scss (Material Kit) / js (Material Kit 外掛) / fonts / img
 ```

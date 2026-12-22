@@ -65,6 +65,19 @@ describe("useDraftAutosave", () => {
     expect(loadDraft<{ text: string }>(1, TARGET)?.data.text).toBe("xy");
   });
 
+  it("reset 放棄尚未儲存的變更，但不刪除已存的草稿", async () => {
+    const { data, api, scope } = setup();
+    data.value.text = "a";
+    await nextTick();
+    vi.advanceTimersByTime(500);
+    data.value.text = "ab";
+    await nextTick();
+    api.reset();
+    scope.stop();
+    expect(loadDraft<{ text: string }>(1, TARGET)?.data.text).toBe("a");
+    expect(api.savedAt.value).toBeNull();
+  });
+
   it("捨棄草稿時放棄尚未儲存的變更", async () => {
     const { data, api, scope } = setup();
     data.value.text = "a";

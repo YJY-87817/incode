@@ -11,6 +11,8 @@ export interface ThreadContext {
   bestContentId: ComputedRef<number | null>;
   /** 一開始就展開留言的主題 / 回文（從留言的連結導向時，網址 ?open=） */
   openCommentsFor: ComputedRef<number | null>;
+  /** 一開始就展開留言回覆的留言（從留言回覆的連結導向時，網址 ?comment=） */
+  openRepliesFor: ComputedRef<number | null>;
   /** 正在處理互動的內容 ID（避免連點） */
   busyIds: Ref<Set<number>>;
   toggleLike: (post: ThreadPost) => Promise<void>;

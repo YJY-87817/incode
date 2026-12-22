@@ -108,6 +108,7 @@ namespace incode.MVC.Services.Contents
 
       // 往上找到主題（主題 → 回文 → 留言 → 留言回覆，最多 4 層；每一層都要是公開中）
       int? replyId = null;
+      int? commentId = null;
       var currentId = contentId;
       for (var depth = 0; depth < 4; depth++)
       {
@@ -119,11 +120,12 @@ namespace incode.MVC.Services.Contents
         if (node == null) return null;
         if (node.Type == ContentTypes.Post)
         {
-          var location = new ThreadLocationDto { TopicId = node.ContentId, ReplyId = replyId };
+          var location = new ThreadLocationDto { TopicId = node.ContentId, ReplyId = replyId, CommentId = commentId };
           if (replyId.HasValue) location.Page = await ReplyPageAsync(node.ContentId, replyId.Value, pageSize);
           return location;
         }
         if (node.Type == ContentTypes.Reply) replyId = node.ContentId;
+        if (node.Type == ContentTypes.Comment) commentId = node.ContentId;
         if (!node.ParentContentId.HasValue) return null;
         currentId = node.ParentContentId.Value;
       }
