@@ -40,7 +40,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     public ApiFactory()
     {
         // Program.cs 在 Build 之前就讀取設定，所以用環境變數（ConfigureAppConfiguration 來不及）
-        Environment.SetEnvironmentVariable("Authentication__Google__ClientSecret", "test-secret"); // Google 方案缺少密鑰時，每個請求都會丟例外
+        Environment.SetEnvironmentVariable("Authentication__Google__ClientSecret", "test-secret"); // 有金鑰才會註冊 Google 登入（沒有金鑰的情況見 GoogleNotConfiguredTests）
         Environment.SetEnvironmentVariable("App__UploadRoot", _uploadRoot);
     }
 

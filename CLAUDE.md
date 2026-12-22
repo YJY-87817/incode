@@ -827,6 +827,10 @@ incode/
       這個分頁也改為未登入、再刪一次草稿，在需要登入的頁面導向登入頁。開著的編輯器顯示「你已登出…」並停止自動儲存，輸入的內容留在畫面上。
       通知較晚收到、其他分頁已重新登入時不改成未登入（會覆寫新的登入紀錄）：同一位會員維持原狀，別的會員則改用目前登入的會員。測試 `useLogoutSync.test.ts`
     - 以 Playwright 攔截 API 實測：第 2 頁的留言與留言回覆連結、回文連結、手動展開只載入一頁；兩個分頁登出後草稿不再出現（繼續輸入、關閉分頁都不會存回去）、會員中心導向登入頁
+73. 沒有設定 Google 登入金鑰（`Authentication:Google:ClientSecret`）時，後端每個請求都回 500（以 Docker 資料庫實測新版論壇時發現，先寫測試重現，`GoogleNotConfiguredTests`）：
+    Google 方案會在每個請求初始化，缺少金鑰時丟例外，連不需登入的頁面也打不開。
+    - `Program.cs` 只在 ClientId 與 ClientSecret 都有值時註冊 Google 方案，否則啟動時記錄一次警告，其他功能照常
+    - `GET api/AuthApi/login-google` 在停用時導回前端 `/auth?googleError=unavailable`，登入頁提示「目前無法使用 Google 登入」
 
 ## 全專案檢查結果（2026-11）
 
